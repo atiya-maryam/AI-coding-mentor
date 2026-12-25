@@ -96,7 +96,7 @@ test("dashboard shows rings, heatmap and achievements from real activity", async
   await page.goto("/dashboard");
   await expect(page.getByTestId("badges")).toHaveText("3/6");
   await expect(page.locator(".badge[data-earned='true'] b")).toHaveText(["First run", "First solve", "Comeback"]);
-  await expect(page.locator(".ring").nth(1)).toContainText("50%");
+  await expect(page.locator(".prog-ring").nth(1)).toContainText("50%");
   const heat = page.getByRole("group", { name: /Activity heatmap/ });
   await heat.focus();
   await expect(page.locator(".heat-foot")).toContainText(": 2 activities");
