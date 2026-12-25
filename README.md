@@ -49,6 +49,15 @@ Accounts use Supabase. Without the two values below, the app runs in guest mode 
 5. For Google and GitHub, enable each provider under Authentication > Providers. Create an OAuth app with each provider using the callback URL that Supabase shows, then paste its client ID and secret into Supabase.
 6. Rebuild or restart the server. `NEXT_PUBLIC_*` values are included at build time.
 
+### Live verification
+
+With the dev server running on port 3001, run `npm run verify:live`. It reads `.env.local` and never prints keys. For each configured service it checks:
+
+- Gemini: streamed English, Urdu-script and Roman Urdu replies, memory across turns, a repeated (regenerate) request, and stopping after the first chunk.
+- Supabase: anonymous reads are blocked on all six tables (this also detects a missing migration). If `VERIFY_EMAIL` and `VERIFY_PASSWORD` are set for a confirmed test account, it also checks login, the signup profile trigger, saving an attempt, owner-only reads, rejection of forged rows, and the password recovery request.
+
+Unconfigured services are reported as `SKIP`. Set `VERIFY_BASE_URL` to test another address.
+
 Signed-in learners get chat history, attempts, mistakes, solved exercises and settings saved to their account. On first sign-in, exercises solved in guest mode are uploaded.
 
 ## How it works

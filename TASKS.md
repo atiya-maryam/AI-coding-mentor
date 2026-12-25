@@ -40,6 +40,15 @@ Status: `[x]` done, `[ ]` open, `[~]` needs external credentials to verify end t
 - [x] Summary of dropped turns
 - [x] Unit tests for streaming handler and stream parser
 
+## Integration (Phase 2b)
+- [x] Git: attached to `atiya-maryam/AI-coding-mentor` history on `feature/mentor-upgrade`
+- [x] `.env.local` prepared from the template (no values; git-ignored)
+- [x] `npm run verify:live` script for Gemini and Supabase checks without printing keys
+- [ ] Supabase project keys in `.env.local` (needs owner)
+- [ ] Apply migration to the target project (needs `npx supabase login` + project ref, or SQL editor)
+- [ ] Redirect URLs and Google/GitHub OAuth apps (needs owner in Supabase and provider consoles)
+- [ ] Gemini key in `.env.local`; run `npm run verify:live` for live streaming, memory, stop and the three languages
+
 ## Quality
 - [x] New e2e specs
 - [x] `npm run check` and `npm run test:e2e` pass
