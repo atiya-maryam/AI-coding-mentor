@@ -1,0 +1,47 @@
+# Phase 2 tasks
+
+Status: `[x]` done, `[ ]` open, `[~]` needs external credentials to verify end to end.
+
+## Foundation
+- [x] Add `@supabase/supabase-js`, `@supabase/ssr`; `@electric-sql/pglite` for migration tests
+- [x] Supabase config helper with guest fallback
+- [x] Safe redirect helper
+- [x] `.env.example` entries (no real values)
+
+## Database
+- [x] Versioned migration with tables, indexes, RLS policies and signup trigger
+- [x] PGlite test: migration applies, owners see only their rows, anonymous users see nothing
+
+## Authentication
+- [x] `proxy.ts`: session refresh and route gating
+- [x] Login, signup, forgot password, reset password pages
+- [x] `/auth/callback` code exchange
+- [x] Guest mode cookie and sign out
+- [~] Google and GitHub OAuth (code done; needs provider credentials)
+- [~] Email signup, login and password recovery against a live Supabase project (code done; needs project keys)
+- [~] Account sync (`SupabaseStore`) against a live project (schema and RLS tested in PGlite)
+
+## Data and stats
+- [x] `LearningStore` interface, local and Supabase implementations
+- [x] Record attempts and mistakes from the practice lab
+- [x] Record chat activity; persist chat history for signed-in users
+- [x] Stats functions with unit tests
+
+## Dashboard and settings
+- [x] App shell with responsive sidebar
+- [x] Welcome, continue learning, daily challenge, streak, weekly chart, skills progress, recently solved, weak topics
+- [x] Skeletons and empty states
+- [x] Settings page and theme (light, dark, system)
+
+## AI mentor
+- [x] Verify `/api/chat` with PowerShell 5 commands
+- [x] SSE streaming with error mapping and truncation
+- [x] Stop keeps partial reply; regenerate replaces last reply
+- [x] Summary of dropped turns
+- [x] Unit tests for streaming handler and stream parser
+
+## Quality
+- [x] New e2e specs
+- [x] `npm run check` and `npm run test:e2e` pass
+- [x] README updated
+- [x] Dev server verified
