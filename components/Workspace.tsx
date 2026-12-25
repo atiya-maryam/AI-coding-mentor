@@ -12,7 +12,8 @@ import {
 } from "@/lib/types";
 import { exercises, type Exercise, type RunReport } from "@/lib/exercises";
 import { attemptFromReport } from "@/lib/attempts";
-import { KEYS } from "@/lib/learning";
+import { KEYS, type ChatSummary } from "@/lib/learning";
+import ThemeToggle from "./ThemeToggle";
 import { useLearner } from "@/lib/use-learning";
 import LearnerSetup from "./LearnerSetup";
 
@@ -39,6 +40,8 @@ export default function Workspace() {
   const [labOpened, setLabOpened] = useState(false);
   const [labStart, setLabStart] = useState<string>();
   const [defaults, setDefaults] = useState<Partial<LearnerProfile>>();
+  const [history, setHistory] = useState<ChatSummary[] | null>(null);
+  const [chatId, setChatId] = useState<string | null>(null);
   const learner = useLearner();
   const account = learner?.store.kind === "account";
 
@@ -91,6 +94,7 @@ export default function Workspace() {
           const saved = await store.loadChat();
           if (live && saved) setSession(saved);
         }
+        if (live) await refreshHistory(store);
       } catch {
         if (live && store.kind === "account") setSyncError(true);
       }
@@ -106,6 +110,35 @@ export default function Workspace() {
     task?.catch(() => setSyncError(true));
   }
 
+  async function refreshHistory(store = learner?.store) {
+    if (!store || store.kind !== "account") return;
+    setHistory(await store.listChats());
+    setChatId(store.currentChatId);
+  }
+
+  async function openChat(id: string) {
+    const store = learner?.store;
+    if (!store) return;
+    try {
+      const saved = await store.openChat(id);
+      if (!saved) return;
+      setSession(saved);
+      sessionStorage.setItem(SESSION, JSON.stringify(saved));
+      setChatId(store.currentChatId);
+    } catch {
+      setSyncError(true);
+    }
+  }
+
+  function newChat() {
+    const store = learner?.store;
+    if (!store || !session) return;
+    // Keeps the old conversation in history; the next message starts a new one.
+    sync(store.newChat().then(() => refreshHistory(store)));
+    save({ profile: session.profile, messages: [] });
+    setEditing(true);
+  }
+
   function save(value: Session | null, added?: ChatMessage[], replaced = false) {
     setSession(value);
     try {
@@ -118,7 +151,7 @@ export default function Workspace() {
     if (!store || !value) return;
     if (added?.length) {
       if (!replaced) sync(store.recordChat({ language: value.profile.language, at: new Date().toISOString() }));
-      sync(store.appendChat(value, added, replaced));
+      sync(store.appendChat(value, added, replaced).then(() => refreshHistory(store)));
     } else if (!value.messages.length) {
       sync(store.clearChat());
     }
@@ -133,7 +166,8 @@ export default function Workspace() {
       !confirm("Start a new topic? This will clear your current chat.")
     )
       return;
-    if (!keep && session?.messages.length) sync(learner?.store.clearChat());
+    // Accounts keep the previous topic in history; guests start a fresh tab session.
+    if (!keep && session?.messages.length) sync(learner?.store.newChat());
     save({ profile, messages: keep ? session.messages : [] });
     setEditing(false);
   }
@@ -164,7 +198,7 @@ export default function Workspace() {
     <>
       <header className="topbar">
         <div className="wrap nav">
-          <button className="brand" onClick={() => setTab("mentor")}>
+          <button className="brand" onClick={() => setTab("mentor")} aria-label="AI Coding Mentor home">
             <span className="logomark">
               <CodeXml size={23} strokeWidth={2.4} />
             </span>
@@ -178,13 +212,14 @@ export default function Workspace() {
               <Braces size={17} /> Practice lab
             </button>
           </nav>
-          <div className="row">
+          <div className="top-actions">
             <div className="score">
-              <Trophy size={17} /> {completed.length} / {exercises.length} solved
+              <Trophy size={15} /> {completed.length} / {exercises.length} solved
             </div>
-            <Link className="quiet" href="/dashboard">
-              <LayoutDashboard size={16} /> Dashboard
+            <Link className="quiet" href="/dashboard" aria-label="Dashboard">
+              <LayoutDashboard size={15} /> <span className="label">Dashboard</span>
             </Link>
+            <ThemeToggle />
           </div>
         </div>
       </header>
@@ -213,6 +248,10 @@ export default function Workspace() {
                   onEdit={() => setEditing(true)}
                   openLab={openLab}
                   historyNote={account ? "Saved to your account" : "Tab session"}
+                  history={account ? (history ?? []) : null}
+                  currentId={chatId}
+                  onOpenChat={openChat}
+                  onNewChat={account ? newChat : undefined}
                 />
               ) : (
                 <LearnerSetup
