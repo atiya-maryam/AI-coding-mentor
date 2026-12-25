@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { setMood, useMood, type Mood } from "@/lib/mascot";
 
 type Props = {
@@ -24,6 +24,8 @@ const labels: Record<Mood, string> = {
 
 // An original robot drawn in SVG. All motion uses transform and opacity.
 export default function Mascot({ size = 160, track = true, greet = false, mood: fixed, className = "" }: Props) {
+  // Unique gradient ids: several mascots can be on a page, some inside hidden sections.
+  const uid = useId().replace(/:/g, "");
   const shared = useMood();
   const mood = fixed ?? shared;
   const root = useRef<HTMLDivElement>(null);
@@ -70,15 +72,15 @@ export default function Mascot({ size = 160, track = true, greet = false, mood: 
     >
       <svg viewBox="0 0 200 200" width={size} height={size} aria-hidden="true">
         <defs>
-          <linearGradient id="m-shell" x1="0" y1="0" x2="1" y2="1">
+          <linearGradient id={`m-shell-${uid}`} x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" style={{ stopColor: "var(--m-shell-a)" }} />
             <stop offset="1" style={{ stopColor: "var(--m-shell-b)" }} />
           </linearGradient>
-          <linearGradient id="m-visor" x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id={`m-visor-${uid}`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="#0b1030" />
             <stop offset="1" stopColor="#161c48" />
           </linearGradient>
-          <radialGradient id="m-glow" cx="0.5" cy="0.5" r="0.5">
+          <radialGradient id={`m-glow-${uid}`} cx="0.5" cy="0.5" r="0.5">
             <stop offset="0" style={{ stopColor: "var(--cyan)", stopOpacity: 0.55 }} />
             <stop offset="1" style={{ stopColor: "var(--cyan)", stopOpacity: 0 }} />
           </radialGradient>
@@ -87,25 +89,25 @@ export default function Mascot({ size = 160, track = true, greet = false, mood: 
         <g className="m-body">
           {/* Arms */}
           <g className="m-arm m-arm-left">
-            <rect x="30" y="118" width="16" height="40" rx="8" fill="url(#m-shell)" />
+            <rect x="30" y="118" width="16" height="40" rx="8" fill={`url(#m-shell-${uid})`} />
           </g>
           <g className="m-arm m-arm-right">
-            <rect x="154" y="118" width="16" height="40" rx="8" fill="url(#m-shell)" />
-            <circle cx="162" cy="116" r="9" fill="url(#m-shell)" />
+            <rect x="154" y="118" width="16" height="40" rx="8" fill={`url(#m-shell-${uid})`} />
+            <circle cx="162" cy="116" r="9" fill={`url(#m-shell-${uid})`} />
           </g>
           {/* Torso */}
-          <rect x="52" y="112" width="96" height="62" rx="24" fill="url(#m-shell)" />
+          <rect x="52" y="112" width="96" height="62" rx="24" fill={`url(#m-shell-${uid})`} />
           <rect x="82" y="132" width="36" height="22" rx="8" className="m-chest" />
           <circle cx="100" cy="143" r="4" className="m-core" />
           {/* Head */}
           <g className="m-head">
             <line x1="100" y1="22" x2="100" y2="38" className="m-antenna" />
             <circle cx="100" cy="20" r="6" className="m-bulb" />
-            <circle cx="100" cy="20" r="14" fill="url(#m-glow)" className="m-bulb-glow" />
-            <rect x="40" y="36" width="120" height="84" rx="34" fill="url(#m-shell)" />
+            <circle cx="100" cy="20" r="14" fill={`url(#m-glow-${uid})`} className="m-bulb-glow" />
+            <rect x="40" y="36" width="120" height="84" rx="34" fill={`url(#m-shell-${uid})`} />
             <rect x="34" y="66" width="10" height="24" rx="5" className="m-ear" />
             <rect x="156" y="66" width="10" height="24" rx="5" className="m-ear" />
-            <rect x="52" y="50" width="96" height="58" rx="26" fill="url(#m-visor)" />
+            <rect x="52" y="50" width="96" height="58" rx="26" fill={`url(#m-visor-${uid})`} />
             <g ref={eyes} className="m-eyes">
               <g className="m-eye">
                 <ellipse cx="80" cy="78" rx="9" ry="11" className="m-pupil" />

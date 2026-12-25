@@ -60,7 +60,7 @@ function Ring({ value, max, label, caption }: { value: number | null; max: numbe
   const c = 2 * Math.PI * r;
   const pct = max ? Math.min(1, shown / max) : 0;
   return (
-    <div className="ring">
+    <div className="prog-ring">
       <div className="ring-box">
         <svg width="76" height="76" viewBox="0 0 76 76" aria-hidden="true">
           <circle className="track" cx="38" cy="38" r={r} fill="none" strokeWidth="7" />
@@ -328,7 +328,7 @@ export default function Dashboard() {
           <h2>
             <Target size={17} /> Progress
           </h2>
-          <div className="rings">
+          <div className="prog-rings">
             <Ring
               value={stats.solvedCount}
               max={exercises.length}

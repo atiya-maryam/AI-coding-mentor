@@ -2424,12 +2424,12 @@ td.fail svg {
   background: var(--cyan);
 }
 /* Progress rings */
-.rings {
+.prog-rings {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
-.ring {
+.prog-ring {
   display: grid;
   justify-items: center;
   gap: 6px;
@@ -2437,13 +2437,13 @@ td.fail svg {
   font-size: 12.5px;
   font-weight: 600;
 }
-.ring svg {
+.prog-ring svg {
   transform: rotate(-90deg);
 }
-.ring .track {
+.prog-ring .track {
   stroke: var(--surface-2);
 }
-.ring .value {
+.prog-ring .value {
   stroke: url(#ring-grad);
   transition: stroke-dashoffset 1s var(--ease);
 }
@@ -2456,7 +2456,7 @@ td.fail svg {
   position: absolute;
   font: 650 14px var(--font-display);
 }
-.ring .muted {
+.prog-ring .muted {
   font-weight: 500;
   font-size: 11.5px;
 }

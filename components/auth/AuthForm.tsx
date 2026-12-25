@@ -161,7 +161,7 @@ export default function AuthForm({ mode, next: rawNext, initialError }: { mode: 
         </Link>
         <div className="auth-stage">
           <span className="float-chip c1">
-            isEven(4) <em>â†’</em> <b>true âœ“</b>
+            isEven(4) <em>→</em> <b>true ✓</b>
           </span>
           <span className="float-chip c2">
             hint <em>1/2</em>: check the remainder
