@@ -1,124 +1,95 @@
-# AI Coding Mentor 🧑‍🏫💻
+# AI Coding Mentor
 
-An AI-powered programming mentor web application built with **Next.js**, **React**, **Tailwind CSS**, and **Google Gemini API**. 
+A Next.js coding tutor with a JavaScript practice lab. Learners can work through a failing function, see exactly which cases fail, and request a hint before reading the solution.
 
-Unlike conventional chatbots that simply dump the final answer or code, the **AI Coding Mentor** acts as a genuine pair programmer and teacher. It provides patient, encouraging, step-by-step guidance, real-world analogies, hints before solutions, and small practice challenges to help learners build genuine understanding and confidence.
+## Try a challenge
 
----
+Use Node.js 24 LTS with npm. If you downloaded a ZIP, extract it and open a terminal in the folder containing `package.json`. If you already have the repository, switch to the feature branch first.
 
-## 🌟 Key Features
-
-1. **Personalized Learner Onboarding (First Screen)**
-   - **Language Selection**: Choose from Python, JavaScript, TypeScript, C++, Java, Go, Rust, HTML/CSS, SQL, or custom languages.
-   - **Skill Level**: Tailored for *Beginner*, *Intermediate*, or *Advanced* learners.
-   - **Learning Goal**: Focused modes for *Learn a Concept*, *Debug Code*, *Build a Project*, or *Interview Prep*.
-
-2. **Interactive Mentor Chat Interface**
-   - **Dedicated Code Input**: A toggleable "Paste Code" drawer to share code snippets cleanly alongside questions.
-   - **Structured Explanations**: Mentor responses follow a 5-step pedagogy:
-     1. Short explanation (2-3 lines with analogies)
-     2. Code example
-     3. Line-by-line breakdown
-     4. A small practice task
-     5. A "next step" suggestion
-   - **Code Review**: When you share broken or buggy code, the mentor highlights what is working well, explains *why* the bug happened, provides the fix with comments, and details what changed.
-   - **Quick Prompts**: Context-aware suggested prompts to help learners get started immediately.
-   - **Profile Switcher**: Switch language, skill level, or goal anytime with a single click.
-
-3. **Workspace Rules (Always On)**
-   Configured in `.agent/rules/` for consistency across all agent pair-programming interactions:
-   - [`.agent/rules/mentor-role.md`](.agent/rules/mentor-role.md): Role & Tone guidelines.
-   - [`.agent/rules/teaching-style.md`](.agent/rules/teaching-style.md): Learner Context, Teaching Style, Code Help Rules, Response Format, and Best Practices.
-   - [`.agent/rules/boundaries.md`](.agent/rules/boundaries.md): Pedagogical boundaries and ethics.
-
----
-
-## 🚀 Getting Started
-
-### 1. Prerequisites
-- [Node.js](https://nodejs.org/) (v18.17+ or v20+)
-- npm / pnpm / yarn
-- A Google Gemini API Key from [Google AI Studio](https://aistudio.google.com/)
-
-### 2. Installation
-
-Clone the repository and install dependencies:
-
-```bash
-git clone https://github.com/atiyamaryam/AI-coding-mentor.git
-cd AI-coding-mentor
-npm install
-```
-
-### 3. Environment Configuration
-
-Create a local environment file `.env.local` in the project root:
-
-```bash
-cp .env.example .env.local
-```
-
-Add your Gemini API key in `.env.local`:
-
-```env
-GEMINI_API_KEY=your_actual_gemini_api_key_here
-```
-
-> **Security Note:** `.env.local` is listed in `.gitignore` and must **never** be committed to version control.
-
-### 4. Running the Development Server
-
-Start the local Next.js server:
-
-```bash
+```sh
+npm ci
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+Open [localhost:3000](http://localhost:3000) and select **Practice lab**. No API key is needed to run the exercises.
 
----
+1. Open **Conditions** and click **Run tests**. Compare `isEven(4)` with the expected value.
+2. Choose **Get a hint**. The language button switches the hints between English and Roman Urdu.
+3. Change the comparison to check for a remainder of zero. Run again to see all four cases pass.
+4. Continue to **Loops** and **Strings**. The solved count survives a refresh in the same browser.
 
-## 📁 Project Structure
+## Enable AI chat
 
-```text
-ai-coding-mentor/
-├── .agent/
-│   └── rules/
-│       ├── mentor-role.md          # Mentor role and encouraging tone
-│       ├── teaching-style.md       # Teaching style, code review & response format
-│       └── boundaries.md           # Mentor boundaries & scope
-├── app/
-│   ├── api/
-│   │   └── chat/
-│   │       └── route.ts            # Gemini API route applying mentor system prompt
-│   ├── globals.css                 # Tailwind CSS & global styles
-│   ├── layout.tsx                  # Root layout
-│   └── page.tsx                    # Main page managing Onboarding vs Chat views
-├── components/
-│   ├── ChatInterface.tsx           # Full chat UI with code paste & prompt suggestions
-│   ├── ChatMessage.tsx             # Markdown renderer with code copy & formatting
-│   └── LearnerSetup.tsx            # Initial screen to pick language, level & goal
-├── lib/
-│   ├── mentor-prompt.ts            # System prompt builder encoding mentor rules
-│   └── types.ts                    # TypeScript types for profile & messages
-├── .env.example                    # Template for environment variables
-├── .gitignore                      # Git ignore rules (node_modules, .env.local, .next)
-├── package.json                    # Project dependencies and scripts
-├── tailwind.config.ts              # Tailwind CSS configuration
-├── tsconfig.json                   # TypeScript configuration
-└── README.md                       # Documentation
+Copy `.env.example` to `.env.local` in the project root. On Windows PowerShell, run the following command once, before entering a key.
+
+```powershell
+Copy-Item .env.example .env.local -NoClobber
 ```
 
----
+Set `GEMINI_API_KEY` in the local file to a key from [Google AI Studio](https://aistudio.google.com/). Restart the server. The optional `GEMINI_MODEL` setting defaults to `gemini-3.5-flash-lite`. Keys stay on the server. Keep the local file out of source control.
 
-## 🎯 Mentor Rules & Pedagogy
+Choose **Mentor**, then a programming language, level, goal and explanation language. The mentor can adapt to the message or respond in English, Urdu or Roman Urdu. **Paste code** preserves indentation. After the first answer, choose **Give me a hint** or **Show solution**.
 
-- **Role**: AI Coding Mentor teaching beginners and intermediates with patience, clarity, and encouragement.
-- **Teaching Style**: Simple language, real-life analogies, small steps, guiding questions, and hints first. Supports English and Roman Urdu.
-- **Code Help**: Celebrates what works, pinpoints bugs with reasons, provides clean commented fixes, and explains changes.
-- **Boundaries**: Guides the learner to solve problems rather than completing full homework assignments without explanation.
+In the lab, **Ask for an AI hint** sends the current function and one failed case or error to Gemini. Running tests and following the two built-in hints do not call Gemini. Review any code for private information before sending it. Provider usage may incur charges.
 
----
+## Dashboard and guest mode
 
-## 📄 License
-MIT License. Feel free to use and adapt for learning!
+Open `/dashboard`. Without an account, choose **Continue as guest**. The dashboard shows your streak, weekly activity, skills progress, recently solved exercises, weak topics and a daily challenge. Every number comes from lab runs and mentor questions recorded in this browser; with no activity you see empty states. **Settings** stores a display name, default language, level, explanation language and theme (light, dark or system).
+
+Mentor replies stream as they are written. **Stop** keeps the partial answer, and **Regenerate** replaces the last reply.
+
+## Accounts and sync (optional)
+
+Accounts use Supabase. Without the two values below, the app runs in guest mode only.
+
+1. Create a project at [supabase.com](https://supabase.com/).
+2. Apply `supabase/migrations/20261225000000_phase2_init.sql`: run `npx supabase link` then `npx supabase db push`, or paste the file into the SQL editor.
+3. In `.env.local`, set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (Project Settings > API). Both are public by design and Row Level Security protects the data. Never add the `service_role` or secret key.
+4. Under Authentication > URL Configuration, set the Site URL (for example `http://localhost:3001`) and add `http://localhost:3001/auth/callback` to the redirect URLs, plus your production equivalent.
+5. For Google and GitHub, enable each provider under Authentication > Providers. Create an OAuth app with each provider using the callback URL that Supabase shows, then paste its client ID and secret into Supabase.
+6. Rebuild or restart the server. `NEXT_PUBLIC_*` values are included at build time.
+
+Signed-in learners get chat history, attempts, mistakes, solved exercises and settings saved to their account. On first sign-in, exercises solved in guest mode are uploaded.
+
+## How it works
+
+| Area | Implementation |
+| --- | --- |
+| App | Next.js 16 App Router, React 19, TypeScript, Tailwind CSS, locally bundled fonts |
+| AI endpoint | `app/api/chat/route.ts` calls the Google Gen AI SDK. The handler validates the profile, role order, message sizes and body size with a byte limit and Zod. |
+| Context | Up to six recent pairs plus the new question, dropping older pairs when necessary to stay within 128 KiB. |
+| Practice | CodeMirror editor and a Web Worker using QuickJS WebAssembly. Each case gets a fresh VM context, a 4 MiB VM memory budget, a 256 KiB stack limit and a 200 ms interruption deadline. A separate five-second timer terminates an unresponsive worker. |
+| Storage | Guests: profile and up to 30 completed chat turns live in session storage for this tab. Local storage holds solved exercise IDs, run results (capped at 500), mistakes (200), chat timestamps and languages (no message text), settings and theme. Accounts: Supabase tables in `supabase/migrations`, owner-only through RLS. Editor drafts reset on a page reload. |
+| Auth | `proxy.ts` refreshes the Supabase session and gates `/dashboard` and `/settings` behind sign-in or the guest cookie. `/auth/callback` exchanges email and OAuth codes. Redirect targets are restricted to same-site paths. |
+| Streaming | With `Accept: text/event-stream`, `/api/chat` sends `data: {"delta"}` events and then `{"done"}` or `{"error"}`. Errors before the first token keep their HTTP status. Older turns that no longer fit are sent as a short summary. |
+
+The exercise checks cover synchronous JavaScript functions with primitive return values. The cases are visible and run on the learner’s device. Scores are for personal practice. Other programming languages are supported in chat only.
+
+The built-in chat budget is shared by one server process and allows 30 provider calls per minute. For a public multi-instance deployment, add authentication, shared per-user quotas, spending controls and monitoring. Cross-device accounts and long-term learner memory are outside this release.
+
+## Verify the app
+
+```sh
+npm run check
+npx playwright install --only-shell chromium
+npm run test:e2e
+```
+
+`npm run check` runs ESLint, Next.js route type generation, TypeScript, Node tests and a production build. The Playwright suite starts that build on port 3217. It uses a real browser worker, mocks successful AI replies, and checks the unconfigured server response without using a paid key. Use `CHROMIUM_PATH` if an existing headless Chromium executable is available. The GitHub Actions workflow runs these checks on pull requests and pushes to `main`.
+
+## Import the optional Git bundle
+
+Use the bundle only if you already have a Git clone with upstream commit `5a9b66b`. The ZIP is sufficient for trying the app. Open PowerShell inside the existing clone with a clean working tree. The following commands assume the bundle is in Downloads.
+
+```powershell
+git fetch origin main
+git bundle verify "$HOME\Downloads\AI-Coding-Mentor-v0.2.0.bundle"
+git fetch "$HOME\Downloads\AI-Coding-Mentor-v0.2.0.bundle" refs/heads/feature/mentor-foundation
+git switch -c feature/mentor-foundation FETCH_HEAD
+```
+
+These commands create a local branch. Review it before publishing any changes.
+
+## License
+
+MIT, as declared by the original project.
