@@ -1,13 +1,19 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
+import { animate } from "motion/react";
 import {
   AlertTriangle,
   ArrowRight,
+  Award,
   CalendarCheck,
+  Check,
   CheckCircle2,
   Flame,
+  Grid3x3,
+  Lock,
   MessageSquareText,
   Play,
   Target,
@@ -15,13 +21,115 @@ import {
 } from "lucide-react";
 import { exercises } from "@/lib/exercises";
 import type { Snapshot } from "@/lib/learning";
-import { summarize } from "@/lib/stats";
+import { summarize, type HeatCell } from "@/lib/stats";
 import { useLearner } from "@/lib/use-learning";
 import { applyTheme, storedTheme } from "@/lib/theme";
+
+const Mascot = dynamic(() => import("./Mascot"), { ssr: false, loading: () => <div style={{ width: 96 }} /> });
+
+const reduced = () => typeof window !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function greeting(now: Date) {
   const h = now.getHours();
   return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+}
+
+/** Counts up to `value`. The final text always equals the real number. */
+function Counter({ value }: { value: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || value === 0 || reduced()) return;
+    const controls = animate(0, value, {
+      duration: 0.9,
+      ease: [0.22, 1, 0.36, 1],
+      onUpdate: (v) => (el.textContent = String(Math.round(v))),
+    });
+    return () => controls.stop();
+  }, [value]);
+  return <span ref={ref}>{value}</span>;
+}
+
+function Ring({ value, max, label, caption }: { value: number | null; max: number; label: string; caption: string }) {
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setShown(value ?? 0));
+    return () => cancelAnimationFrame(id);
+  }, [value]);
+  const r = 30;
+  const c = 2 * Math.PI * r;
+  const pct = max ? Math.min(1, shown / max) : 0;
+  return (
+    <div className="ring">
+      <div className="ring-box">
+        <svg width="76" height="76" viewBox="0 0 76 76" aria-hidden="true">
+          <circle className="track" cx="38" cy="38" r={r} fill="none" strokeWidth="7" />
+          <circle
+            className="value"
+            cx="38"
+            cy="38"
+            r={r}
+            fill="none"
+            strokeWidth="7"
+            strokeLinecap="round"
+            strokeDasharray={c}
+            strokeDashoffset={c * (1 - pct)}
+            opacity={value === null || value === 0 ? 0 : 1}
+          />
+        </svg>
+        <b>{value === null ? "—" : label}</b>
+      </div>
+      <span>{caption}</span>
+    </div>
+  );
+}
+
+function Heatmap({ cells }: { cells: HeatCell[] }) {
+  const today = cells.findLastIndex((c) => !c.future);
+  const [active, setActive] = useState<number | null>(null);
+  const cell = active === null ? null : cells[active];
+  const total = cells.reduce((s, c) => s + c.count, 0);
+  const fmt = (key: string) =>
+    new Date(key + "T12:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+  function key(e: React.KeyboardEvent) {
+    const move = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -7, ArrowRight: 7 }[e.key];
+    if (move === undefined) return;
+    e.preventDefault();
+    const next = Math.min(today, Math.max(0, (active ?? today) + move));
+    setActive(next);
+  }
+  return (
+    <div className="heat-wrap">
+      <div
+        className="heat"
+        role="group"
+        tabIndex={0}
+        aria-label={`Activity heatmap, last 12 weeks, ${total} activities. Use arrow keys to inspect days.`}
+        onKeyDown={key}
+        onFocus={() => active === null && setActive(today)}
+        onMouseLeave={() => setActive(null)}
+        onBlur={() => setActive(null)}
+      >
+        {cells.map((c, i) => (
+          <span
+            key={c.key}
+            data-level={c.level}
+            data-future={c.future}
+            data-active={i === active}
+            onMouseEnter={() => !c.future && setActive(i)}
+          />
+        ))}
+      </div>
+      <div className="heat-foot">
+        <span aria-live="polite">
+          {cell ? `${fmt(cell.key)}: ${cell.count} ${cell.count === 1 ? "activity" : "activities"}` : `${total} activities in 12 weeks`}
+        </span>
+        <span className="heat-scale" aria-hidden="true">
+          Less <i /> <i /> <i /> <i /> <i /> More
+        </span>
+      </div>
+    </div>
+  );
 }
 
 function Skeleton() {
@@ -29,7 +137,7 @@ function Skeleton() {
     <div className="dash" aria-busy="true" role="status" aria-label="Loading dashboard">
       <div className="skeleton block tall" />
       <div className="dash-stats">
-        {[0, 1, 2].map((i) => (
+        {[0, 1, 2, 3].map((i) => (
           <div key={i} className="skeleton block" />
         ))}
       </div>
@@ -81,21 +189,33 @@ export default function Dashboard() {
   const weekTotal = stats.week.reduce((sum, d) => sum + d.attempts + d.chats, 0);
   const peak = Math.max(1, ...stats.week.map((d) => d.attempts + d.chats));
   const exerciseById = new Map(exercises.map((e) => [e.id, e]));
+  const earned = stats.badges.filter((b) => b.earned).length;
 
   return (
     <div className="dash">
-      <section className="welcome-card">
-        <div>
-          <p className="eyebrow">Dashboard</p>
-          <h1>
-            {greeting(now)}
-            {name ? `, ${name}` : ""}
-          </h1>
-          <p className="muted">
-            {stats.hasActivity
-              ? `You have solved ${stats.solvedCount} of ${exercises.length} practice exercises.`
-              : "Pick a challenge or ask the mentor a question. Your progress will appear here."}
-          </p>
+      <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
+        <defs>
+          <linearGradient id="ring-grad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" style={{ stopColor: "var(--violet-2)" }} />
+            <stop offset="1" style={{ stopColor: "var(--cyan)" }} />
+          </linearGradient>
+        </defs>
+      </svg>
+      <section className="panel welcome-card rise">
+        <div className="welcome-main">
+          <Mascot size={96} greet />
+          <div>
+            <p className="eyebrow">Dashboard</p>
+            <h1>
+              {greeting(now)}
+              {name ? `, ${name}` : ""}
+            </h1>
+            <p className="muted">
+              {stats.hasActivity
+                ? `You have solved ${stats.solvedCount} of ${exercises.length} practice exercises.`
+                : "Pick a challenge or ask the mentor a question. Your progress will appear here."}
+            </p>
+          </div>
         </div>
         {guest && (
           <p className="guest-note">
@@ -109,27 +229,48 @@ export default function Dashboard() {
       </section>
 
       <section className="dash-stats" aria-label="Summary">
-        <div className="stat panel">
-          <Flame size={20} className="stat-icon flame" />
+        <div className="stat panel rise rise-1">
+          <span className={`stat-icon flame ${stats.streak > 0 ? "lit" : ""}`}>
+            <Flame size={20} />
+          </span>
           <div>
-            <strong data-testid="streak">{stats.streak}</strong>
+            <strong data-testid="streak">
+              <Counter value={stats.streak} />
+            </strong>
             <span className="muted">day streak</span>
           </div>
         </div>
-        <div className="stat panel">
-          <CheckCircle2 size={20} className="stat-icon ok" />
+        <div className="stat panel rise rise-2">
+          <span className="stat-icon ok">
+            <CheckCircle2 size={20} />
+          </span>
           <div>
             <strong data-testid="solved">
-              {stats.solvedCount}/{exercises.length}
+              <Counter value={stats.solvedCount} />/{exercises.length}
             </strong>
             <span className="muted">exercises solved</span>
           </div>
         </div>
-        <div className="stat panel">
-          <TrendingUp size={20} className="stat-icon" />
+        <div className="stat panel rise rise-3">
+          <span className="stat-icon">
+            <TrendingUp size={20} />
+          </span>
           <div>
-            <strong data-testid="week-total">{weekTotal}</strong>
+            <strong data-testid="week-total">
+              <Counter value={weekTotal} />
+            </strong>
             <span className="muted">activities this week</span>
+          </div>
+        </div>
+        <div className="stat panel rise rise-4">
+          <span className="stat-icon cyan">
+            <Award size={20} />
+          </span>
+          <div>
+            <strong data-testid="badges">
+              <Counter value={earned} />/{stats.badges.length}
+            </strong>
+            <span className="muted">achievements</span>
           </div>
         </div>
       </section>
@@ -137,7 +278,7 @@ export default function Dashboard() {
       <div className="dash-grid">
         <section className="card panel">
           <h2>
-            <Play size={18} /> Continue learning
+            <Play size={17} /> Continue learning
           </h2>
           {stats.next ? (
             <>
@@ -165,9 +306,9 @@ export default function Dashboard() {
           )}
         </section>
 
-        <section className="card panel">
+        <section className="card panel challenge">
           <h2>
-            <CalendarCheck size={18} /> Daily challenge
+            <CalendarCheck size={17} /> Daily challenge
           </h2>
           {stats.daily && (
             <>
@@ -183,9 +324,32 @@ export default function Dashboard() {
           )}
         </section>
 
+        <section className="card panel">
+          <h2>
+            <Target size={17} /> Progress
+          </h2>
+          <div className="rings">
+            <Ring
+              value={stats.solvedCount}
+              max={exercises.length}
+              label={`${Math.round((stats.solvedCount / exercises.length) * 100)}%`}
+              caption="Lab solved"
+            />
+            <Ring value={stats.passRate} max={100} label={`${stats.passRate}%`} caption={stats.passRate === null ? "No runs yet" : "Run pass rate"} />
+            <Ring value={stats.bestStreak} max={7} label={`${stats.bestStreak}d`} caption="Best streak (of 7)" />
+          </div>
+        </section>
+
+        <section className="card panel">
+          <h2>
+            <Grid3x3 size={17} /> Activity
+          </h2>
+          <Heatmap cells={stats.heat} />
+        </section>
+
         <section className="card panel wide-card">
           <h2>
-            <TrendingUp size={18} /> Weekly activity
+            <TrendingUp size={17} /> Weekly activity
           </h2>
           {weekTotal === 0 ? (
             <div className="empty">
@@ -194,14 +358,16 @@ export default function Dashboard() {
           ) : (
             <>
               <div className="chart" role="img" aria-label="Activity in the last 7 days">
-                {stats.week.map((d) => {
+                {stats.week.map((d, i) => {
                   const total = d.attempts + d.chats;
                   return (
                     <div className="bar-col" key={d.key} title={`${d.attempts} lab runs, ${d.chats} questions`}>
                       <span className="bar-value">{total || ""}</span>
                       <div className="bar-track">
-                        <div className="bar chats" style={{ height: `${(d.chats / peak) * 100}%` }} />
-                        <div className="bar runs" style={{ height: `${(d.attempts / peak) * 100}%` }} />
+                        <div className="bar-fill" style={{ animationDelay: `${i * 50}ms` }}>
+                          <div className="bar chats" style={{ height: `${(d.chats / peak) * 100}%` }} />
+                          <div className="bar runs" style={{ height: `${(d.attempts / peak) * 100}%` }} />
+                        </div>
                       </div>
                       <span className="bar-label">{d.label}</span>
                     </div>
@@ -217,7 +383,7 @@ export default function Dashboard() {
 
         <section className="card panel">
           <h2>
-            <Target size={18} /> Skills progress
+            <Target size={17} /> Skills progress
           </h2>
           <p className="sub">JavaScript practice lab</p>
           <ul className="progress-list">
@@ -252,13 +418,18 @@ export default function Dashboard() {
 
         <section className="card panel">
           <h2>
-            <CheckCircle2 size={18} /> Recently solved
+            <CheckCircle2 size={17} /> Recently solved
           </h2>
           {stats.recent.length ? (
             <ul className="recent">
               {stats.recent.map((s) => (
                 <li key={s.exerciseId} className="row between">
-                  <span>{exerciseById.get(s.exerciseId)?.title ?? s.exerciseId}</span>
+                  <span className="row">
+                    <span className="tick">
+                      <Check size={13} />
+                    </span>
+                    {exerciseById.get(s.exerciseId)?.title ?? s.exerciseId}
+                  </span>
                   <span className="muted">
                     {s.at ? new Date(s.at).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "Earlier"}
                   </span>
@@ -274,7 +445,24 @@ export default function Dashboard() {
 
         <section className="card panel wide-card">
           <h2>
-            <AlertTriangle size={18} /> Weak topics and recommendations
+            <Award size={17} /> Achievements
+          </h2>
+          <ul className="badges">
+            {stats.badges.map((b) => (
+              <li key={b.id} className="badge" data-earned={b.earned}>
+                <span className="badge-icon">{b.earned ? <Award size={17} /> : <Lock size={15} />}</span>
+                <span>
+                  <b>{b.title}</b>
+                  <span>{b.earned ? "Earned" : b.detail}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="card panel wide-card">
+          <h2>
+            <AlertTriangle size={17} /> Weak topics and recommendations
           </h2>
           {stats.weak.length ? (
             <ul className="weak">

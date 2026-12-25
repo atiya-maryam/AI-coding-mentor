@@ -185,3 +185,47 @@ test("local store caps stored history", async () => {
   assert.equal(snap.attempts.length, 500);
   assert.equal(snap.mistakes.length, 200);
 });
+
+test("longest streak finds the best run, across month boundaries", async () => {
+  const { longestStreak } = await import("../lib/stats");
+  const keys = [day(-10), day(-9), day(-8), day(-5), day(-4)].map(dayKey);
+  assert.equal(longestStreak(new Set(keys)), 3);
+  assert.equal(longestStreak(new Set(["2026-01-31", "2026-02-01", "2026-02-02"])), 3);
+  assert.equal(longestStreak(new Set()), 0);
+});
+
+test("heatmap ends on today's week, counts activity and marks future days", async () => {
+  const { heatmap } = await import("../lib/stats");
+  const cells = heatmap(
+    {
+      attempts: [day(0), day(0), day(-1)].map((d) => attemptFromReport(even, { results: [] }, d).attempt),
+      chats: Array.from({ length: 7 }, () => ({ language: "Go", at: day(-2).toISOString() })),
+    },
+    now,
+  );
+  assert.equal(cells.length, 84);
+  const by = new Map(cells.map((c) => [c.key, c]));
+  assert.deepEqual([by.get(dayKey(now))?.count, by.get(dayKey(now))?.level], [2, 2]);
+  assert.equal(by.get(dayKey(day(-1)))?.level, 1);
+  assert.equal(by.get(dayKey(day(-2)))?.level, 4);
+  assert.equal(new Date(cells[0].key + "T12:00").getDay(), 0);
+  assert.equal(cells.filter((c) => c.future).length, 6 - now.getDay());
+  assert.equal(cells.filter((c) => c.count > 0).length, 3);
+});
+
+test("achievements are earned only from recorded activity", async () => {
+  const { achievements } = await import("../lib/stats");
+  const data = emptySnapshot();
+  assert.equal(achievements(data, exercises).some((a) => a.earned), false);
+  data.attempts.push(attemptFromReport(even, { results: [] }, now).attempt);
+  data.solved.push({ exerciseId: "even", at: now.toISOString() });
+  const earned = achievements(data, exercises).filter((a) => a.earned).map((a) => a.id);
+  assert.deepEqual(earned, ["first-run", "first-solve", "comeback"]);
+  data.solved = exercises.map((e) => ({ exerciseId: e.id, at: null }));
+  for (let i = 0; i < 3; i++) data.chats.push({ language: "Py", at: day(-i).toISOString() });
+  for (let i = 0; i < 7; i++) data.chats.push({ language: "Py", at: day(0).toISOString() });
+  assert.deepEqual(
+    achievements(data, exercises).filter((a) => !a.earned).map((a) => a.id),
+    [],
+  );
+});
