@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { ChevronDown, LogIn, LogOut, Monitor, Moon, Save, Sun, Trash2 } from "lucide-react";
 import { KEYS, settingsSchema, type Settings, type Theme } from "@/lib/learning";
 import { applyTheme, storedTheme } from "@/lib/theme";
 import { setGuestCookie, signOut, useLearner } from "@/lib/use-learning";
 
+const Mascot = dynamic(() => import("./Mascot"), { ssr: false, loading: () => <div style={{ width: 72 }} /> });
 const languages = ["JavaScript", "Python", "TypeScript", "C++", "Java", "Go", "Rust", "HTML/CSS", "SQL"];
 const themes: { id: Theme; label: string; icon: typeof Sun }[] = [
   { id: "light", label: "Light", icon: Sun },
@@ -88,9 +90,12 @@ export default function SettingsForm() {
   const known = languages.includes(settings.language);
   return (
     <div className="settings">
-      <div>
-        <p className="eyebrow">Settings</p>
-        <h1>Profile and preferences</h1>
+      <div className="settings-head rise">
+        <Mascot size={72} track={false} />
+        <div>
+          <p className="eyebrow">Settings</p>
+          <h1>Profile and preferences</h1>
+        </div>
       </div>
       <form className="panel settings-form" onSubmit={save}>
         <h2>Profile</h2>

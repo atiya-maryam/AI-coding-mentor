@@ -2,7 +2,11 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, CodeXml, LoaderCircle, UserRound } from "lucide-react";
+import dynamic from "next/dynamic";
+import { ArrowRight, Check, CodeXml, LoaderCircle, UserRound } from "lucide-react";
+import { emailError, passwordError, passwordScore } from "@/lib/validate";
+
+const Mascot = dynamic(() => import("../Mascot"), { ssr: false, loading: () => <div style={{ width: 210, height: 210 }} /> });
 import { browserClient } from "@/lib/supabase/browser";
 import { safeNext } from "@/lib/redirect";
 import { supabaseConfig } from "@/lib/supabase/config";
@@ -42,6 +46,8 @@ export default function AuthForm({ mode, next: rawNext, initialError }: { mode: 
   const [error, setError] = useState(initialError ?? "");
   const [done, setDone] = useState("");
   const [canReset, setCanReset] = useState(mode !== "reset");
+  const [values, setValues] = useState<Record<string, string>>({ name: "", email: "", password: "", confirm: "" });
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
   const text = copy[mode];
 
   useEffect(() => {
@@ -69,6 +75,9 @@ export default function AuthForm({ mode, next: rawNext, initialError }: { mode: 
     const password = String(form.get("password") ?? "");
     const confirm = String(form.get("confirm") ?? "");
     setError("");
+    setTouched({ email: true, password: true, confirm: true });
+    if (mode !== "reset" && emailError(email)) return;
+    if (mode !== "forgot" && passwordError(password, mode !== "login")) return;
     if ((mode === "signup" || mode === "reset") && password.length < 8) {
       return setError("Use at least 8 characters for your password.");
     }
@@ -129,113 +138,214 @@ export default function AuthForm({ mode, next: rawNext, initialError }: { mode: 
   }
 
   const needsPassword = mode === "login" || mode === "signup" || mode === "reset";
+  const isNew = mode !== "login";
+  const shown = (name: string) => touched[name];
+  const emailMsg = emailError(values.email);
+  const pwMsg = passwordError(values.password, isNew);
+  const confirmMsg = values.confirm !== values.password ? "The passwords do not match." : "";
+  const state = (name: string, msg: string) => (!shown(name) ? undefined : msg ? "invalid" : "valid");
+  const field = (name: string) => ({
+    value: values[name],
+    placeholder: " ",
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => setValues((v) => ({ ...v, [name]: e.target.value })),
+    onBlur: () => setTouched((t) => ({ ...t, [name]: true })),
+  });
   return (
     <main className="auth">
-      <div className="auth-card panel">
-        <Link href="/" className="brand auth-brand">
+      <section className="auth-art" aria-hidden="true">
+        <Link href="/" className="brand" tabIndex={-1}>
           <span className="logomark">
-            <CodeXml size={21} strokeWidth={2.4} />
+            <CodeXml size={19} strokeWidth={2.4} />
           </span>
           AI Coding Mentor
         </Link>
-        <div>
-          <h1>{text.title}</h1>
-          <p className="muted">{text.lead}</p>
+        <div className="auth-stage">
+          <span className="float-chip c1">
+            isEven(4) <em>â†’</em> <b>true âœ“</b>
+          </span>
+          <span className="float-chip c2">
+            hint <em>1/2</em>: check the remainder
+          </span>
+          <span className="float-chip c3">
+            <b>4 / 4</b> tests pass
+          </span>
+          <Mascot size={210} greet mood={done ? "celebrate" : error ? "curious" : undefined} />
         </div>
-        {!configured && (
-          <p className="notice" role="status">
-            Accounts are not set up on this server yet. Continue as a guest: your progress stays in this browser.
-          </p>
-        )}
-        {error && (
-          <p className="notice error" role="alert">
-            {error}
-          </p>
-        )}
-        {done ? (
-          <p className="success" role="status">
-            {done}
-          </p>
-        ) : (
-          configured && canReset && (
-            <form className="auth-form" onSubmit={submit}>
-              {mode === "signup" && (
-                <label>
-                  Name <span className="muted">(optional)</span>
-                  <input name="name" autoComplete="name" maxLength={60} />
-                </label>
-              )}
-              {mode !== "reset" && (
-                <label>
-                  Email
-                  <input name="email" type="email" required autoComplete="email" maxLength={254} />
-                </label>
-              )}
-              {needsPassword && (
-                <label>
-                  <span className="row between">
-                    {mode === "reset" ? "New password" : "Password"}
-                    {mode === "login" && (
-                      <Link className="link fine-link" href="/forgot-password">
-                        Forgot password?
-                      </Link>
-                    )}
-                  </span>
-                  <input
-                    name="password"
-                    type="password"
-                    required
-                    minLength={mode === "login" ? 1 : 8}
-                    maxLength={72}
-                    autoComplete={mode === "login" ? "current-password" : "new-password"}
-                  />
-                </label>
-              )}
-              {(mode === "signup" || mode === "reset") && (
-                <label>
-                  Confirm password
-                  <input name="confirm" type="password" required maxLength={72} autoComplete="new-password" />
-                </label>
-              )}
-              <button className="primary wide" disabled={busy}>
-                {busy ? <LoaderCircle size={17} className="animate-spin" /> : null}
-                {text.action}
-              </button>
-            </form>
-          )
-        )}
-        {configured && (mode === "login" || mode === "signup") && !done && (
-          <>
-            <div className="divider">
-              <span>or</span>
-            </div>
-            <div className="oauth">
-              <button className="quiet" disabled={busy} onClick={() => oauth("google")}>
-                <GoogleIcon /> Continue with Google
-              </button>
-              <button className="quiet" disabled={busy} onClick={() => oauth("github")}>
-                <GitHubIcon /> Continue with GitHub
-              </button>
-            </div>
-          </>
-        )}
-        {(mode === "login" || mode === "signup") && (
-          <button className="guest" onClick={guest}>
-            <UserRound size={16} /> Continue as guest <ArrowRight size={15} />
-          </button>
-        )}
-        <p className="auth-switch muted">
-          {mode === "login" ? (
-            <>
-              New here? <Link className="link" href={`/signup?next=${encodeURIComponent(next)}`}>Create an account</Link>
-            </>
+        <div>
+          <h2>Learn with a mentor that hints before it tells.</h2>
+          <p>Practice in a real sandbox, ask in English, Urdu or Roman Urdu, and watch your progress build.</p>
+          <ul className="auth-points" style={{ marginTop: 18 }}>
+            <li>
+              <Check size={15} /> Hints first, solutions when you ask
+            </li>
+            <li>
+              <Check size={15} /> Streaks, weak topics and achievements from real activity
+            </li>
+            <li>
+              <Check size={15} /> Guest mode works with no account
+            </li>
+          </ul>
+        </div>
+      </section>
+      <div className="auth-side">
+        <div className="auth-card">
+          <Link href="/" className="brand auth-brand">
+            <span className="logomark">
+              <CodeXml size={19} strokeWidth={2.4} />
+            </span>
+            AI Coding Mentor
+          </Link>
+          <div>
+            <h1>{text.title}</h1>
+            <p className="muted">{text.lead}</p>
+          </div>
+          {!configured && (
+            <p className="notice" role="status">
+              Accounts are not set up on this server yet. Continue as a guest: your progress stays in this browser.
+            </p>
+          )}
+          {error && (
+            <p className="notice error" role="alert">
+              {error}
+            </p>
+          )}
+          {done ? (
+            <p className="success" role="status">
+              {done}
+            </p>
           ) : (
+            configured &&
+            canReset && (
+              <form className="auth-form" onSubmit={submit} noValidate>
+                {mode === "signup" && (
+                  <div className="field">
+                    <input id="f-name" name="name" autoComplete="name" maxLength={60} {...field("name")} />
+                    <label htmlFor="f-name">Name (optional)</label>
+                  </div>
+                )}
+                {mode !== "reset" && (
+                  <div className="field" data-state={state("email", emailMsg)}>
+                    <input
+                      id="f-email"
+                      name="email"
+                      type="email"
+                      required
+                      autoComplete="email"
+                      maxLength={254}
+                      aria-invalid={shown("email") && Boolean(emailMsg)}
+                      aria-describedby={shown("email") && emailMsg ? "e-email" : undefined}
+                      {...field("email")}
+                    />
+                    <label htmlFor="f-email">Email</label>
+                    {shown("email") && !emailMsg && <Check size={16} className="state" aria-hidden="true" />}
+                    {shown("email") && emailMsg && (
+                      <p className="field-msg" id="e-email">
+                        {emailMsg}
+                      </p>
+                    )}
+                  </div>
+                )}
+                {needsPassword && (
+                  <div className="field" data-state={state("password", pwMsg)}>
+                    <input
+                      id="f-password"
+                      name="password"
+                      type="password"
+                      required
+                      maxLength={72}
+                      autoComplete={isNew ? "new-password" : "current-password"}
+                      aria-invalid={shown("password") && Boolean(pwMsg)}
+                      aria-describedby={shown("password") && pwMsg ? "e-password" : isNew ? "h-password" : undefined}
+                      {...field("password")}
+                    />
+                    <label htmlFor="f-password">{mode === "reset" ? "New password" : "Password"}</label>
+                    {shown("password") && pwMsg ? (
+                      <p className="field-msg" id="e-password">
+                        {pwMsg}
+                      </p>
+                    ) : (
+                      isNew && (
+                        <>
+                          <span className="strength" data-score={passwordScore(values.password)} aria-hidden="true">
+                            <i />
+                            <i />
+                            <i />
+                            <i />
+                          </span>
+                          <p className="field-help" id="h-password">
+                            At least 8 characters. Mixing cases, numbers and symbols makes it stronger.
+                          </p>
+                        </>
+                      )
+                    )}
+                  </div>
+                )}
+                {mode === "login" && (
+                  <Link className="link forgot" href="/forgot-password">
+                    Forgot password?
+                  </Link>
+                )}
+                {isNew && needsPassword && (
+                  <div className="field" data-state={state("confirm", confirmMsg)}>
+                    <input
+                      id="f-confirm"
+                      name="confirm"
+                      type="password"
+                      required
+                      maxLength={72}
+                      autoComplete="new-password"
+                      aria-invalid={shown("confirm") && Boolean(confirmMsg)}
+                      {...field("confirm")}
+                    />
+                    <label htmlFor="f-confirm">Confirm password</label>
+                    {shown("confirm") && confirmMsg && <p className="field-msg">{confirmMsg}</p>}
+                  </div>
+                )}
+                <button className="primary wide" disabled={busy}>
+                  {busy ? <LoaderCircle size={17} className="animate-spin" /> : null}
+                  {text.action}
+                </button>
+              </form>
+            )
+          )}
+          {configured && (mode === "login" || mode === "signup") && !done && (
             <>
-              {mode === "signup" ? "Already have an account? " : "Remembered it? "}
-              <Link className="link" href={`/login?next=${encodeURIComponent(next)}`}>Sign in</Link>
+              <div className="divider">
+                <span>or</span>
+              </div>
+              <div className="oauth">
+                <button className="quiet" disabled={busy} onClick={() => oauth("google")}>
+                  <GoogleIcon /> Google
+                </button>
+                <button className="quiet" disabled={busy} onClick={() => oauth("github")}>
+                  <GitHubIcon /> GitHub
+                </button>
+              </div>
             </>
           )}
-        </p>
+          {(mode === "login" || mode === "signup") && (
+            <button className="guest" onClick={guest}>
+              <UserRound size={16} /> Continue as guest <ArrowRight size={15} />
+            </button>
+          )}
+          <p className="auth-switch muted">
+            {mode === "login" ? (
+              <>
+                New here?{" "}
+                <Link className="link" href={`/signup?next=${encodeURIComponent(next)}`}>
+                  Create an account
+                </Link>
+              </>
+            ) : (
+              <>
+                {mode === "signup" ? "Already have an account? " : "Remembered it? "}
+                <Link className="link" href={`/login?next=${encodeURIComponent(next)}`}>
+                  Sign in
+                </Link>
+              </>
+            )}
+          </p>
+        </div>
       </div>
     </main>
   );
