@@ -1,92 +1,38 @@
-import { NextRequest, NextResponse } from "next/server";
 import { GoogleGenAI } from "@google/genai";
-import { buildSystemPrompt } from "@/lib/mentor-prompt";
-import { LearnerProfile } from "@/lib/types";
+import { buildContents, buildSystemPrompt } from "@/lib/mentor-prompt";
+import { createBudget, createChatHandler } from "@/lib/chat-handler";
+import type { ChatRequest } from "@/lib/types";
 
 export const runtime = "nodejs";
 
-export async function POST(req: NextRequest) {
-  try {
-    const { messages, profile, codeSnippet } = await req.json();
+const key = process.env.GEMINI_API_KEY?.trim();
+const client =
+  key && !["your_actual_gemini_api_key_here", "your_gemini_api_key_here"].includes(key)
+    ? new GoogleGenAI({ apiKey: key })
+    : null;
 
-    if (!profile || !profile.language || !profile.skillLevel || !profile.goal) {
-      return NextResponse.json(
-        { error: "Learner profile (language, skill level, goal) is required." },
-        { status: 400 }
-      );
-    }
+const request = (input: ChatRequest, signal: AbortSignal) => ({
+  model: process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite",
+  contents: buildContents(input),
+  config: {
+    systemInstruction: buildSystemPrompt(input.profile, input.mode),
+    abortSignal: signal,
+    temperature: 0.4,
+    maxOutputTokens: 2048,
+  },
+});
 
-    const apiKey = process.env.GEMINI_API_KEY;
-
-    if (!apiKey) {
-      return NextResponse.json(
-        {
-          error: "Missing API Key",
-          message:
-            "GEMINI_API_KEY is not configured in .env.local. Please create a .env.local file with your Gemini API key from https://aistudio.google.com/ to start learning with the AI Mentor.",
-        },
-        { status: 401 }
-      );
-    }
-
-    const systemInstruction = buildSystemPrompt(profile as LearnerProfile);
-
-    // Initialize Gemini SDK
-    const ai = new GoogleGenAI({ apiKey });
-
-    // Format conversation history for Gemini
-    const contents: any[] = [];
-
-    // Add prior conversation messages
-    if (Array.isArray(messages) && messages.length > 0) {
-      // Exclude the very last message if it's already represented in user request
-      const history = messages.slice(0, -1);
-      for (const msg of history) {
-        contents.push({
-          role: msg.role === "mentor" ? "model" : "user",
-          parts: [{ text: msg.content + (msg.codeSnippet ? `\n\n\`\`\`${profile.language}\n${msg.codeSnippet}\n\`\`\`` : "") }],
-        });
+export const POST = createChatHandler(
+  client
+    ? async (input, signal) => (await client.models.generateContent(request(input, signal))).text
+    : null,
+  createBudget(),
+  30000,
+  client
+    ? async function* (input, signal) {
+        for await (const chunk of await client.models.generateContentStream(request(input, signal))) {
+          if (chunk.text) yield chunk.text;
+        }
       }
-
-      const lastMessage = messages[messages.length - 1];
-      let userPrompt = lastMessage.content;
-      if (codeSnippet || lastMessage.codeSnippet) {
-        const code = codeSnippet || lastMessage.codeSnippet;
-        userPrompt += `\n\nHere is my ${profile.language} code:\n\`\`\`${profile.language}\n${code}\n\`\`\``;
-      }
-
-      contents.push({
-        role: "user",
-        parts: [{ text: userPrompt }],
-      });
-    } else {
-      contents.push({
-        role: "user",
-        parts: [{ text: "Hello! I am ready to learn." }],
-      });
-    }
-
-    // Call Gemini 2.5 Flash
-    const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
-      contents: contents,
-      config: {
-        systemInstruction: systemInstruction,
-        temperature: 0.7,
-      },
-    });
-
-    const replyText = response.text || "I'm here to help! Could you please repeat or elaborate your question?";
-
-    return NextResponse.json({ reply: replyText });
-  } catch (error: any) {
-    console.error("API Chat Error:", error);
-    return NextResponse.json(
-      {
-        error: "Failed to generate mentor response",
-        details: error?.message || String(error),
-      },
-      { status: 500 }
-    );
-  }
-}
+    : null,
+);
