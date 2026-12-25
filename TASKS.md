@@ -54,3 +54,12 @@ Status: `[x]` done, `[ ]` open, `[~]` needs external credentials to verify end t
 - [x] `npm run check` and `npm run test:e2e` pass
 - [x] README updated
 - [x] Dev server verified
+
+## UI redesign (feature/ui-redesign, not pushed)
+- [x] Design system, light/dark themes, Nova mascot with mood reactions
+- [x] Landing and onboarding with typing demo
+- [x] Chat: history sidebar, highlighted code, copy confirmation, thinking indicator
+- [x] IDE lab: resizable panes, console, error line highlight, success burst
+- [x] Dashboard: counters, rings, heatmap, achievements, collapsible sidebar
+- [x] Split-screen auth with floating labels and validation
+- [ ] Owner review of screenshots before push
