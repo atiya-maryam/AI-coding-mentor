@@ -5,20 +5,21 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Braces,
+  ChevronsLeft,
   CodeXml,
   LayoutDashboard,
   LogIn,
   LogOut,
   Menu,
   MessageSquareText,
-  Moon,
   Settings,
-  Sun,
   UserRound,
   X,
 } from "lucide-react";
 import { signOut, useLearner } from "@/lib/use-learning";
-import { applyTheme, storedTheme } from "@/lib/theme";
+import ThemeToggle from "./ThemeToggle";
+
+export { ThemeToggle };
 
 type Page = "dashboard" | "settings";
 const links = [
@@ -27,39 +28,35 @@ const links = [
   { href: "/?tab=practice", label: "Practice lab", icon: Braces, id: "practice" },
   { href: "/settings", label: "Settings", icon: Settings, id: "settings" },
 ] as const;
-
-export function ThemeToggle() {
-  const [dark, setDark] = useState<boolean | null>(null);
-  useEffect(() => {
-    const sync = () => setDark(document.documentElement.dataset.theme === "dark");
-    sync();
-    const observer = new MutationObserver(sync);
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-    return () => observer.disconnect();
-  }, []);
-  return (
-    <button
-      className="icon-button"
-      aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
-      onClick={() => applyTheme(dark ? "light" : "dark")}
-      title={storedTheme() === "system" ? "Following system theme" : undefined}
-    >
-      {dark ? <Sun size={17} /> : <Moon size={17} />}
-    </button>
-  );
-}
+const COLLAPSE = "mentor.sidebar.v1";
 
 export default function AppShell({ page, children }: { page: Page; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const learner = useLearner();
   const router = useRouter();
 
+  useEffect(() => {
+    // Restore the desktop preference after hydration.
+    const id = setTimeout(() => setCollapsed(localStorage.getItem(COLLAPSE) === "1"), 0);
+    return () => clearTimeout(id);
+  }, []);
   useEffect(() => {
     if (!open) return;
     const close = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
   }, [open]);
+
+  function toggle() {
+    const next = !collapsed;
+    setCollapsed(next);
+    try {
+      localStorage.setItem(COLLAPSE, next ? "1" : "0");
+    } catch {
+      // Optional preference.
+    }
+  }
 
   async function leave() {
     await signOut();
@@ -68,14 +65,14 @@ export default function AppShell({ page, children }: { page: Page; children: Rea
   }
 
   return (
-    <div className="shell">
+    <div className="shell" data-collapsed={collapsed}>
       <header className="shell-top">
         <button className="icon-button" aria-label="Open menu" aria-expanded={open} onClick={() => setOpen(true)}>
           <Menu size={19} />
         </button>
         <Link href="/dashboard" className="brand small">
           <span className="logomark">
-            <CodeXml size={19} strokeWidth={2.4} />
+            <CodeXml size={18} strokeWidth={2.4} />
           </span>
           AI Coding Mentor
         </Link>
@@ -83,30 +80,45 @@ export default function AppShell({ page, children }: { page: Page; children: Rea
       </header>
       {open && <div className="scrim" onClick={() => setOpen(false)} aria-hidden="true" />}
       <aside className={`sidebar ${open ? "open" : ""}`} aria-label="Main">
-        <div className="row between">
-          <Link href="/dashboard" className="brand small">
+        <div className="side-head">
+          <Link href="/dashboard" className="brand small" aria-label="AI Coding Mentor">
             <span className="logomark">
-              <CodeXml size={19} strokeWidth={2.4} />
+              <CodeXml size={18} strokeWidth={2.4} />
             </span>
-            AI Coding Mentor
+            <span className="label">AI Coding Mentor</span>
           </Link>
+          <button
+            className="icon-button side-collapse"
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-pressed={collapsed}
+            onClick={toggle}
+          >
+            <ChevronsLeft size={16} />
+          </button>
           <button className="icon-button close" aria-label="Close menu" onClick={() => setOpen(false)}>
             <X size={18} />
           </button>
         </div>
         <nav className="side-nav" aria-label="Sections">
           {links.map(({ href, label, icon: Icon, id }) => (
-            <Link key={id} href={href} aria-current={id === page ? "page" : undefined} onClick={() => setOpen(false)}>
-              <Icon size={18} /> {label}
+            <Link
+              key={id}
+              href={href}
+              aria-label={label}
+              title={collapsed ? label : undefined}
+              aria-current={id === page ? "page" : undefined}
+              onClick={() => setOpen(false)}
+            >
+              <Icon size={18} /> <span className="label">{label}</span>
             </Link>
           ))}
         </nav>
         <div className="side-foot">
           <div className="who">
             <span className="avatar small">
-              <UserRound size={16} />
+              <UserRound size={15} />
             </span>
-            <span className="who-text">
+            <span className="who-text label">
               {learner === null ? (
                 <span className="skeleton line" />
               ) : learner.email ? (
@@ -124,12 +136,12 @@ export default function AppShell({ page, children }: { page: Page; children: Rea
           </div>
           <div className="row between">
             {learner?.email ? (
-              <button className="quiet" onClick={leave}>
-                <LogOut size={15} /> Sign out
+              <button className="quiet" onClick={leave} aria-label="Sign out">
+                <LogOut size={15} /> <span className="label">Sign out</span>
               </button>
             ) : (
-              <Link className="quiet" href="/login">
-                <LogIn size={15} /> Sign in
+              <Link className="quiet" href="/login" aria-label="Sign in">
+                <LogIn size={15} /> <span className="label">Sign in</span>
               </Link>
             )}
             <ThemeToggle />

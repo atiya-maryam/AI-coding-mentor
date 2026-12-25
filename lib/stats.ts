@@ -136,6 +136,65 @@ export function summarize(data: Snapshot, exercises: Exercise[], now: Date) {
     daily: dailyChallenge(exercises, solvedIds, now),
     next: continueLearning(data, exercises),
     solvedCount: exercises.filter((e) => solvedIds.has(e.id)).length,
+    bestStreak: longestStreak(activeDays(data)),
+    heat: heatmap(data, now),
+    badges: achievements(data, exercises),
+    passRate: data.attempts.length
+      ? Math.round((data.attempts.filter((a) => a.passed).length / data.attempts.length) * 100)
+      : null,
     attempts: data.attempts.length,
   };
+}
+
+export function longestStreak(days: Set<string>) {
+  const sorted = [...days].sort();
+  let best = 0;
+  let run = 0;
+  let prev: Date | null = null;
+  for (const key of sorted) {
+    const [y, m, d] = key.split("-").map(Number);
+    const date = new Date(y, m - 1, d, 12);
+    run = prev && dayKey(shift(prev, 1)) === key ? run + 1 : 1;
+    best = Math.max(best, run);
+    prev = date;
+  }
+  return best;
+}
+
+export type HeatCell = { key: string; count: number; level: 0 | 1 | 2 | 3 | 4; future: boolean };
+
+// Columns are weeks starting Sunday; the last column holds today.
+export function heatmap(data: Pick<Snapshot, "attempts" | "chats">, now: Date, weeks = 12): HeatCell[] {
+  const counts = new Map<string, number>();
+  for (const item of [...data.attempts, ...data.chats]) {
+    const key = dayKey(new Date(item.at));
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  const start = shift(now, -(weeks - 1) * 7 - now.getDay());
+  const today = dayKey(now);
+  return Array.from({ length: weeks * 7 }, (_, i) => {
+    const key = dayKey(shift(start, i));
+    const count = counts.get(key) ?? 0;
+    const level = count === 0 ? 0 : count === 1 ? 1 : count <= 3 ? 2 : count <= 6 ? 3 : 4;
+    return { key, count, level, future: key > today };
+  });
+}
+
+export type Achievement = { id: string; title: string; detail: string; earned: boolean };
+
+export function achievements(data: Snapshot, exercises: Exercise[]): Achievement[] {
+  const solved = new Set(data.solved.map((s) => s.exerciseId));
+  const best = longestStreak(activeDays(data));
+  const comeback = exercises.some(
+    (e) => solved.has(e.id) && data.attempts.some((a) => a.exerciseId === e.id && !a.passed),
+  );
+  const all = exercises.length > 0 && exercises.every((e) => solved.has(e.id));
+  return [
+    { id: "first-run", title: "First run", detail: "Run tests in the lab", earned: data.attempts.length > 0 },
+    { id: "first-solve", title: "First solve", detail: "Pass every case once", earned: solved.size > 0 },
+    { id: "comeback", title: "Comeback", detail: "Solve after a failed run", earned: comeback },
+    { id: "curious", title: "Curious mind", detail: "Ask the mentor 10 questions", earned: data.chats.length >= 10 },
+    { id: "streak-3", title: "On a roll", detail: "Practice 3 days in a row", earned: best >= 3 },
+    { id: "all-clear", title: "All clear", detail: "Solve every lab exercise", earned: all },
+  ];
 }

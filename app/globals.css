@@ -2063,10 +2063,10 @@ td.fail svg {
 .shell[data-collapsed="true"] .side-foot .row {
   flex-direction: column;
 }
-.collapse {
+.side-collapse {
   transition: transform var(--t) var(--ease);
 }
-.shell[data-collapsed="true"] .collapse svg {
+.shell[data-collapsed="true"] .side-collapse svg {
   transform: rotate(180deg);
 }
 .side-foot {
@@ -2940,7 +2940,7 @@ td.fail svg {
   .shell[data-collapsed="true"] :is(.side-head, .side-foot .row) {
     flex-direction: row;
   }
-  .collapse {
+  .side-collapse {
     display: none !important;
   }
   .icon-button.close {
