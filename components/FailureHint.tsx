@@ -6,6 +6,7 @@ import { askMentor } from "@/lib/ask-mentor";
 import { makeRequest } from "@/lib/types";
 import type { Exercise, RunReport } from "@/lib/exercises";
 import ChatMessage from "./ChatMessage";
+import { setMood } from "@/lib/mascot";
 
 type Props = { exercise: Exercise; report: RunReport; code: string; urdu: boolean };
 
@@ -42,11 +43,14 @@ export default function FailureHint({ exercise, report, code, urdu }: Props) {
       code,
       "hint",
     );
+    setMood("thinking");
     try {
       const text = await askMentor(payload, controller.signal);
       if (!controller.signal.aborted) setReply(text);
+      setMood("idle", 0);
     } catch (err) {
       if (!controller.signal.aborted) setError(err instanceof Error ? err.message : "Try again later.");
+      setMood(controller.signal.aborted ? "idle" : "curious", controller.signal.aborted ? 0 : 2600);
     } finally {
       request.current = null;
       setBusy(false);

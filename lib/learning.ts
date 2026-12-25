@@ -67,7 +67,15 @@ export interface LearningStore {
   /** `replaceLast` drops the previous question and reply first (regenerate). */
   appendChat(session: Session, added: ChatMessage[], replaceLast?: boolean): Promise<void>;
   clearChat(): Promise<void>;
+  /** Saved conversations, newest first. Guests have none. */
+  listChats(): Promise<ChatSummary[]>;
+  openChat(id: string): Promise<Session | null>;
+  /** Keep the current conversation in history and start the next one fresh. */
+  newChat(): Promise<void>;
+  readonly currentChatId: string | null;
 }
+
+export type ChatSummary = { id: string; language: string; goal: string; topic?: string; updatedAt: string };
 
 // ---------- Guest store (this browser only) ----------
 
@@ -153,6 +161,14 @@ export class LocalStore implements LearningStore {
   }
   async appendChat() {}
   async clearChat() {}
+  async listChats() {
+    return [];
+  }
+  async openChat() {
+    return null;
+  }
+  async newChat() {}
+  readonly currentChatId = null;
 }
 
 // ---------- Account store (Supabase, protected by RLS) ----------
@@ -284,14 +300,44 @@ export class SupabaseStore implements LearningStore {
     );
   }
 
-  async loadChat(): Promise<Session | null> {
-    const latest = check(
+  get currentChatId() {
+    return this.sessionId;
+  }
+
+  async listChats(): Promise<ChatSummary[]> {
+    const rows = check(
       await this.db
         .from("chat_sessions")
-        .select("id, profile")
+        .select("id, language, goal, profile, updated_at")
         .order("updated_at", { ascending: false })
-        .limit(1)
-        .maybeSingle(),
+        .limit(30),
+    ) as Row[];
+    return rows.map((r) => {
+      const p = r.profile as Row | null;
+      return {
+        id: String(r.id),
+        language: String(r.language),
+        goal: String(r.goal),
+        topic: typeof p?.customGoal === "string" && p.customGoal ? p.customGoal : undefined,
+        updatedAt: new Date(String(r.updated_at)).toISOString(),
+      };
+    });
+  }
+
+  async openChat(id: string) {
+    return this.loadChat(id);
+  }
+
+  async newChat() {
+    this.sessionId = null;
+  }
+
+  async loadChat(id?: string): Promise<Session | null> {
+    const base = this.db.from("chat_sessions").select("id, profile");
+    const latest = check(
+      id
+        ? await base.eq("id", id).limit(1).maybeSingle()
+        : await base.order("updated_at", { ascending: false }).limit(1).maybeSingle(),
     ) as Row | null;
     if (!latest) return null;
     const rows = check(
