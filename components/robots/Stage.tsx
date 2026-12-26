@@ -32,7 +32,7 @@ export default function Stage({
   return (
     <div ref={box} className="stage" role="img" aria-label={label}>
       <Canvas
-        shadows
+        shadows="percentage"
         dpr={[1, large ? 2 : 1.75]}
         frameloop={visible ? "always" : "never"}
         camera={{ position: [0, 0.25, large ? 5.2 : 5.6], fov: 32 }}
