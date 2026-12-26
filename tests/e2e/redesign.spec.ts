@@ -23,8 +23,6 @@ test("landing challenge runs real tests and Pip reacts to the result", async ({ 
   await code.press("ControlOrMeta+Enter");
   await expect(page.getByText("All 4 cases pass. Nice fix!")).toBeVisible();
   await expect(nova(page)).toHaveAttribute("data-mood", "celebrate");
-  await page.getByRole("button", { name: "Java", exact: true }).click();
-  await expect(page.getByLabel("Programming language")).toHaveValue("Java");
   await page.getByRole("button", { name: "More challenges" }).click();
   await expect(page.getByText("Run tests")).toBeVisible();
 });
@@ -70,7 +68,7 @@ test("chat shows Nova thinking, highlighted code and an animated copy confirmati
     await new Promise<void>((resolve) => (release = resolve));
     await route.fulfill({ json: { reply: "Try this:\n\n```javascript\nconst total = 1 + 2;\n```" } });
   });
-  await page.goto("/");
+  await page.goto("/mentor");
   await page.getByText("Start mentoring").click();
   await page.getByLabel("Question", { exact: true }).fill("Show me addition");
   await page.getByText("Send", { exact: true }).click();
@@ -150,4 +148,18 @@ test("without accounts configured, auth pages show a clean guest path", async ({
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByText("Guest mode keeps progress in this browser.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Create an account" })).toHaveCount(0);
+});
+
+test("the public landing page links into the mentor, and old workspace links redirect", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("hints first");
+  await expect(page.getByRole("link", { name: "Start learning", exact: true })).toHaveAttribute("href", "/mentor");
+  await page.getByRole("link", { name: "Start learning free" }).click();
+  await expect(page).toHaveURL(/\/mentor$/);
+  await expect(page.getByText("Set up your session")).toBeVisible();
+  await page.getByRole("button", { name: "Java", exact: true }).click();
+  await expect(page.getByLabel("Programming language")).toHaveValue("Java");
+  await page.goto("/?lab=sum");
+  await expect(page).toHaveURL(/\/mentor\?lab=sum$/);
+  await expect(page.getByText("Add the positive values")).toBeVisible();
 });

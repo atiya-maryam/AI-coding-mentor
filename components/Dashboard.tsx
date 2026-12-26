@@ -293,10 +293,10 @@ export default function Dashboard() {
                 {stats.next.exercise.topic} · {stats.next.started ? "In progress" : "Not started"}
               </p>
               <div className="row wrap-row">
-                <Link className="primary" href={`/?lab=${stats.next.exercise.id}`}>
+                <Link className="primary" href={`/mentor?lab=${stats.next.exercise.id}`}>
                   {stats.next.started ? "Resume" : "Start"} <ArrowRight size={15} />
                 </Link>
-                <Link className="quiet" href="/?tab=mentor">
+                <Link className="quiet" href="/mentor">
                   <MessageSquareText size={15} /> Ask the mentor
                 </Link>
               </div>
@@ -305,7 +305,7 @@ export default function Dashboard() {
             <div className="empty">
               <CheckCircle2 size={22} />
               <p>All practice exercises are solved. Use the mentor to go further.</p>
-              <Link className="quiet" href="/?tab=mentor">
+              <Link className="quiet" href="/mentor">
                 Open mentor
               </Link>
             </div>
@@ -323,7 +323,7 @@ export default function Dashboard() {
                 {stats.daily.exercise.topic}
                 {stats.daily.review ? " · Solved, try it again from memory" : ""}
               </p>
-              <Link className="quiet" href={`/?lab=${stats.daily.exercise.id}`}>
+              <Link className="quiet" href={`/mentor?lab=${stats.daily.exercise.id}`}>
                 Open challenge <ArrowRight size={15} />
               </Link>
             </>
@@ -482,7 +482,7 @@ export default function Dashboard() {
                     </span>
                     {w.lastMistake && <p className="muted mistake">Last issue: {w.lastMistake}</p>}
                   </div>
-                  <Link className="quiet" href={`/?lab=${w.exerciseId}`}>
+                  <Link className="quiet" href={`/mentor?lab=${w.exerciseId}`}>
                     Practice {w.topic.toLowerCase()} <ArrowRight size={15} />
                   </Link>
                 </li>

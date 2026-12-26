@@ -198,12 +198,12 @@ export default function Workspace() {
     <>
       <header className="topbar">
         <div className="wrap nav">
-          <button className="brand" onClick={() => setTab("mentor")} aria-label="AI Coding Mentor home">
+          <Link className="brand" href="/" aria-label="AI Coding Mentor home">
             <span className="logomark">
-              <CodeXml size={23} strokeWidth={2.4} />
+              <CodeXml size={21} strokeWidth={2.4} />
             </span>
-            AI Coding Mentor
-          </button>
+            <span className="brand-text">AI Coding Mentor</span>
+          </Link>
           <nav aria-label="Workspace">
             <button aria-pressed={tab === "mentor"} onClick={() => setTab("mentor")}>
               <MessageSquareText size={17} /> Mentor

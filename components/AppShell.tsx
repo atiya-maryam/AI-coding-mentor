@@ -25,8 +25,8 @@ export { ThemeToggle };
 type Page = "dashboard" | "settings";
 const links = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, id: "dashboard" },
-  { href: "/?tab=mentor", label: "Mentor", icon: MessageSquareText, id: "mentor" },
-  { href: "/?tab=practice", label: "Practice lab", icon: Braces, id: "practice" },
+  { href: "/mentor", label: "Mentor", icon: MessageSquareText, id: "mentor" },
+  { href: "/mentor?tab=practice", label: "Practice lab", icon: Braces, id: "practice" },
   { href: "/settings", label: "Settings", icon: Settings, id: "settings" },
 ] as const;
 const COLLAPSE = "mentor.sidebar.v1";
