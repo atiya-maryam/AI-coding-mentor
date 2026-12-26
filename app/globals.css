@@ -4085,3 +4085,7 @@ a.primary:hover {
     padding: 7px 9px;
   }
 }
+
+:root[data-theme="dark"] :is(.entry, select, input) {
+  background: #161517;
+}
