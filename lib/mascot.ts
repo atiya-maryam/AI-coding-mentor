@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 
-export type Mood = "idle" | "wave" | "thinking" | "curious" | "celebrate";
+export type Mood = "idle" | "wave" | "typing" | "thinking" | "curious" | "celebrate";
 
 let mood: Mood = "idle";
 let timer: ReturnType<typeof setTimeout> | undefined;

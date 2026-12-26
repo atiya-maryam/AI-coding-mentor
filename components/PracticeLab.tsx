@@ -39,7 +39,6 @@ export default function PracticeLab({ completed, onSolved, preferUrdu, onAttempt
     <div className="lab">
       <div className="lab-title">
         <div>
-          <Mascot size={64} track={false} />
           <div>
             <p className="eyebrow">JavaScript</p>
             <h1>Practice lab</h1>
@@ -86,7 +85,7 @@ const SPLIT_KEY = "mentor.split.v1";
 const burst = Array.from({ length: 14 }, (_, i) => ({
   a: `${(360 / 14) * i}deg`,
   d: `${38 + (i % 3) * 12}px`,
-  c: ["#8b6dff", "#2fd3ef", "#34d399", "#fbbf24"][i % 4],
+  c: ["#ef6a1f", "#f5a524", "#22a06b", "#26272b"][i % 4],
 }));
 
 function errorLine(message: string | undefined, lines: number) {
@@ -190,6 +189,7 @@ function Challenge({ exercise, code, onChange, onPass, onReport, onNext, initial
   function update(text: string) {
     setReport(null);
     onChange(text);
+    setMood("typing", 900);
   }
 
   function resize(clientX: number) {
@@ -303,6 +303,9 @@ function Challenge({ exercise, code, onChange, onPass, onReport, onNext, initial
             aria-label="Your JavaScript"
             basicSetup={{ foldGutter: false, autocompletion: false, highlightActiveLineGutter: false }}
           />
+          <div className="editor-pip" aria-hidden="true">
+            <Mascot size={128} />
+          </div>
         </div>
         <div className="runbar">
           <h3 aria-live="polite">

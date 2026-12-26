@@ -287,11 +287,12 @@ export function Atlas() {
 }
 
 /* ======================================================================
-   3. PIP — cute orange robot with headphones
+   3. PIP — cute orange robot with headphones (the site mascot)
+   Moods: idle, wave, typing, thinking, curious, celebrate.
    ====================================================================== */
-export function Pip() {
+export function Pip({ mood = "idle", track = true }: { mood?: string; track?: boolean }) {
   const m = useMats();
-  const rig = useRig(2);
+  const rig = useRig(2, track);
   const root = useRef<G>(null);
   const head = useRef<G>(null);
   const eyes = useRef<G>(null);
@@ -302,16 +303,56 @@ export function Pip() {
   useFrame((state, dt) => {
     const { t, ax, ay, blink, motion } = rig(state, dt);
     const beat = Math.sin(t * PI * 2 * 1.6);
-    root.current!.position.y = -Math.abs(beat) * 0.04 * motion;
+    const idle = mood === "idle";
+    const typing = mood === "typing";
+    const think = mood === "thinking";
+    const curious = mood === "curious";
+    const party = mood === "celebrate";
+    const waving = mood === "wave" || (idle && pulse(t, 9, 2, 3) > 0.15);
+
+    const r = root.current!;
+    const lift = party ? Math.abs(Math.sin(t * 7)) * 0.22 : idle ? -Math.abs(beat) * 0.04 : 0;
+    r.position.y = damp(r.position.y, -0.1 + lift * motion, 12, dt);
+
     const h = head.current!;
-    h.rotation.y = damp(h.rotation.y, ax * 0.5, 5, dt);
-    h.rotation.x = damp(h.rotation.x, -ay * 0.3 + Math.abs(beat) * 0.06 * motion, 6, dt);
-    h.rotation.z = damp(h.rotation.z, Math.sin(t * PI * 1.6) * 0.08 * motion, 6, dt);
-    eyes.current!.scale.y = blink;
-    const wave = pulse(t, 7, 2, 3) * motion;
-    armR.current!.rotation.z = -0.35 - wave * 2.2 - Math.sin(t * 10) * 0.25 * wave + beat * 0.08 * motion;
-    armL.current!.rotation.z = 0.35 - beat * 0.12 * motion;
-    if (led.current) led.current.emissiveIntensity = 1.5 + (beat > 0 ? beat : 0) * 1.5;
+    h.rotation.y = damp(h.rotation.y, ax * 0.5 + (think ? 0.25 : 0), 5, dt);
+    h.rotation.x = damp(
+      h.rotation.x,
+      -ay * 0.3 + (typing ? 0.32 : 0) + (think ? -0.28 : 0) + (idle ? Math.abs(beat) * 0.06 * motion : 0),
+      6,
+      dt,
+    );
+    h.rotation.z = damp(
+      h.rotation.z,
+      (idle ? Math.sin(t * PI * 1.6) * 0.08 * motion : 0) + (think ? 0.22 : 0) + (curious ? -0.32 : 0),
+      6,
+      dt,
+    );
+
+    const e = eyes.current!;
+    const sy = blink * (party ? 0.38 : think ? 0.62 : curious ? 1.25 : 1);
+    e.scale.y = damp(e.scale.y, sy, blink < 0.9 ? 40 : 10, dt);
+    e.scale.x = damp(e.scale.x, curious ? 1.15 : 1, 8, dt);
+    e.position.x = damp(e.position.x, ax * 0.05, 8, dt);
+    e.position.y = damp(e.position.y, 0.05 + (think ? 0.06 : typing ? -0.04 : 0) + ay * 0.03, 8, dt);
+
+    const R = armR.current!;
+    const L = armL.current!;
+    const tap = (o: number) => Math.max(0, Math.sin(t * 20 + o)) * 0.35 * motion;
+    let rz = -0.35 + beat * 0.08 * motion;
+    let rx = 0;
+    let lz = 0.35 - beat * 0.12 * motion;
+    let lx = 0;
+    if (waving) rz = -2.3 - Math.sin(t * 10) * 0.3 * motion;
+    if (typing) [rz, rx, lz, lx] = [-0.2, -1.15 + tap(0), 0.2, -1.15 + tap(2.1)];
+    if (think) [rz, rx] = [-1.85, -0.9];
+    if (curious) lz = 0.7;
+    if (party) [rz, lz] = [-2.7 + Math.sin(t * 12) * 0.15, 2.7 - Math.sin(t * 12) * 0.15];
+    R.rotation.z = damp(R.rotation.z, rz, typing ? 18 : 7, dt);
+    R.rotation.x = damp(R.rotation.x, rx, typing ? 18 : 7, dt);
+    L.rotation.z = damp(L.rotation.z, lz, typing ? 18 : 7, dt);
+    L.rotation.x = damp(L.rotation.x, lx, typing ? 18 : 7, dt);
+    if (led.current) led.current.emissiveIntensity = think ? 1.2 + Math.sin(t * 8) * 1 : 1.5 + Math.max(0, beat) * 1.5;
   });
 
   return (
@@ -334,7 +375,6 @@ export function Pip() {
             <sphereGeometry args={[0.055, 24, 12]} />
           </mesh>
         ))}
-        {/* Headphones */}
         <mesh material={m.charcoal} position={[0, 0.02, 0]}>
           <torusGeometry args={[0.76, 0.06, 24, 96, PI]} />
         </mesh>

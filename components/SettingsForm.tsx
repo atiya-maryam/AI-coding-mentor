@@ -8,6 +8,7 @@ import { ChevronDown, LogIn, LogOut, Monitor, Moon, Save, Sun, Trash2 } from "lu
 import { KEYS, settingsSchema, type Settings, type Theme } from "@/lib/learning";
 import { applyTheme, storedTheme } from "@/lib/theme";
 import { setGuestCookie, signOut, useLearner } from "@/lib/use-learning";
+import { supabaseConfig } from "@/lib/supabase/config";
 
 const Mascot = dynamic(() => import("./Mascot"), { ssr: false, loading: () => <div style={{ width: 72 }} /> });
 const languages = ["JavaScript", "Python", "TypeScript", "C++", "Java", "Go", "Rust", "HTML/CSS", "SQL"];
@@ -204,15 +205,19 @@ export default function SettingsForm() {
         ) : (
           <>
             <p className="muted">
-              You are using guest mode. Progress is stored only in this browser and is not shared with the server.
+              You are learning as a guest. Your progress stays in this browser.
             </p>
             <div className="row wrap-row">
-              <Link className="primary" href="/signup">
-                Create an account
-              </Link>
-              <Link className="quiet" href="/login">
-                <LogIn size={15} /> Sign in
-              </Link>
+              {supabaseConfig() && (
+                <>
+                  <Link className="primary" href="/signup">
+                    Create an account
+                  </Link>
+                  <Link className="quiet" href="/login">
+                    <LogIn size={15} /> Sign in
+                  </Link>
+                </>
+              )}
               <button className="quiet" onClick={clearGuest}>
                 <Trash2 size={15} /> Delete guest data
               </button>

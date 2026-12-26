@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
   const fail = (reason: string) =>
     NextResponse.redirect(new URL(`/login?error=${encodeURIComponent(reason)}`, origin));
 
-  if (!config) return fail("Accounts are not configured on this server.");
+  if (!config) return fail("Sign-in isn’t available right now. You can keep learning as a guest.");
   if (!code) return fail(searchParams.get("error_description") || "The sign-in link is invalid.");
 
   const store = await cookies();
