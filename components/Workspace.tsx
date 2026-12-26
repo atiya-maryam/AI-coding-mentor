@@ -45,6 +45,18 @@ export default function Workspace() {
   const learner = useLearner();
   const account = learner?.store.kind === "account";
   const header = useRef<HTMLElement>(null);
+  const [aiReady, setAiReady] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    fetch("/api/status", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((s: { ai?: unknown } | null) => live && typeof s?.ai === "boolean" && setAiReady(s.ai))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
 
   // The header wraps onto more rows on small screens. Publish its real height so the
   // chat panel sizes itself below it instead of sliding underneath.
@@ -265,6 +277,7 @@ export default function Workspace() {
                   currentId={chatId}
                   onOpenChat={openChat}
                   onNewChat={account ? newChat : undefined}
+                  aiReady={aiReady}
                 />
               ) : (
                 <LearnerSetup

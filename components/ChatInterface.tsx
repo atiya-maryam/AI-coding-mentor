@@ -5,7 +5,9 @@ import dynamic from "next/dynamic";
 import {
   ArrowRight,
   CheckCheck,
+  CircleAlert,
   Code2,
+  Info,
   History,
   Lightbulb,
   MessageSquarePlus,
@@ -44,6 +46,8 @@ type Props = {
   currentId?: string | null;
   onOpenChat?: (id: string) => void;
   onNewChat?: () => void;
+  /** Whether the server has an AI key. null while unknown. */
+  aiReady?: boolean | null;
 };
 type Live = { question: Message; reply: string; replacing: boolean };
 
@@ -73,6 +77,7 @@ export default function ChatInterface({
   currentId = null,
   onOpenChat,
   onNewChat,
+  aiReady = null,
 }: Props) {
   const { messages, profile } = session;
   const { language, goal, customGoal } = profile;
@@ -335,13 +340,26 @@ export default function ChatInterface({
           <div ref={end} />
         </div>
         <div className="composer">
-          {error && (
-            <div role="alert" className="notice">
-              {error}{" "}
+          {error ? (
+            <div role="alert" className="note warn">
+              <CircleAlert size={16} />
+              <span className="note-body">{error}</span>
               <button className="link" onClick={openLab}>
                 Open practice lab
               </button>
             </div>
+          ) : (
+            aiReady === false && (
+              <div role="status" className="note">
+                <Info size={16} />
+                <span className="note-body">
+                  <b>AI replies are off.</b> Add a Gemini API key to enable them. The practice lab works now.
+                </span>
+                <button className="link" onClick={openLab}>
+                  Go to the lab
+                </button>
+              </div>
+            )
           )}
           {!!messages.length && !pending && !hasDraft && (
             <div className="actions">
