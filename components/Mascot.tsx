@@ -31,7 +31,12 @@ function hasWebGL() {
   if (webgl === undefined) {
     try {
       const c = document.createElement("canvas");
-      webgl = Boolean(c.getContext("webgl2") || c.getContext("webgl"));
+      const ctx = (c.getContext("webgl2") || c.getContext("webgl")) as WebGLRenderingContext | null;
+      // Software renderers (no GPU) make live 3D slow enough to stall the page; use the static Pip.
+      const info = ctx?.getExtension("WEBGL_debug_renderer_info");
+      const renderer = info ? String(ctx?.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "";
+      webgl = Boolean(ctx) && !/swiftshader|llvmpipe|software|basic render/i.test(renderer);
+      ctx?.getExtension("WEBGL_lose_context")?.loseContext();
     } catch {
       webgl = false;
     }
