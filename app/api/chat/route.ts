@@ -2,14 +2,12 @@ import { GoogleGenAI } from "@google/genai";
 import { buildContents, buildSystemPrompt } from "@/lib/mentor-prompt";
 import { createBudget, createChatHandler } from "@/lib/chat-handler";
 import type { ChatRequest } from "@/lib/types";
+import { geminiKey } from "@/lib/ai-config";
 
 export const runtime = "nodejs";
 
-const key = process.env.GEMINI_API_KEY?.trim();
-const client =
-  key && !["your_actual_gemini_api_key_here", "your_gemini_api_key_here"].includes(key)
-    ? new GoogleGenAI({ apiKey: key })
-    : null;
+const key = geminiKey();
+const client = key ? new GoogleGenAI({ apiKey: key }) : null;
 
 const request = (input: ChatRequest, signal: AbortSignal) => ({
   model: process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite",
