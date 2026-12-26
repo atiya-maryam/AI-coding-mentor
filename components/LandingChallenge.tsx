@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { ArrowRight, Check, Lightbulb, Play, RotateCcw, X } from "lucide-react";
 import { exercises, type RunReport } from "@/lib/exercises";
 import { setMood } from "@/lib/mascot";
+import { highlight } from "@/lib/highlight";
 
 const Mascot = dynamic(() => import("./Mascot"), { ssr: false, loading: () => <div style={{ width: 132, height: 132 }} /> });
 const ex = exercises[0];
@@ -16,6 +17,7 @@ export default function LandingChallenge({ openLab }: { openLab: () => void }) {
   const [running, setRunning] = useState(false);
   const [hint, setHint] = useState(false);
   const stop = useRef<(() => void) | null>(null);
+  const shadow = useRef<HTMLPreElement>(null);
   useEffect(() => () => stop.current?.(), []);
 
   const passed = report?.results.filter((r) => r.pass).length ?? 0;
@@ -87,7 +89,15 @@ export default function LandingChallenge({ openLab }: { openLab: () => void }) {
         <pre className="lc-gutter" aria-hidden="true">
           {Array.from({ length: lines }, (_, i) => i + 1).join("\n")}
         </pre>
+        <div className="lc-code">
+        {/* Highlighted copy under a transparent textarea; highlight.js escapes the source. */}
+        <pre ref={shadow} className="lc-shadow hljs" aria-hidden="true">
+          <code dangerouslySetInnerHTML={{ __html: (highlight(code, "javascript") ?? "") + "\n" }} />
+        </pre>
         <textarea
+          onScroll={(e) => {
+            if (shadow.current) shadow.current.scrollLeft = e.currentTarget.scrollLeft;
+          }}
           aria-label="Challenge code"
           spellCheck={false}
           autoCapitalize="off"
@@ -108,6 +118,7 @@ export default function LandingChallenge({ openLab }: { openLab: () => void }) {
             }
           }}
         />
+        </div>
         <div className="lc-pip" aria-hidden="true">
           <Mascot size={132} greet />
         </div>
