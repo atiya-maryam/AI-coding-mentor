@@ -3612,3 +3612,310 @@ a.primary:hover {
     scroll-behavior: auto;
   }
 }
+
+/* =========================================================
+   Public landing page (/)
+   ========================================================= */
+.ld {
+  min-height: 100dvh;
+}
+.ld-nav {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.ld-nav-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 68px;
+}
+.ld-links {
+  display: flex;
+  gap: 26px;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.ld-links a {
+  color: var(--sub);
+  text-decoration: none;
+}
+.ld-links a:hover {
+  color: var(--ink);
+}
+.ld-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  align-items: center;
+  gap: clamp(24px, 4vw, 64px);
+  padding: clamp(40px, 7vh, 88px) 0 clamp(36px, 6vh, 72px);
+}
+.ld-hero h1 {
+  font: 760 clamp(44px, 5.6vw, 78px) / 0.98 var(--font-display);
+  letter-spacing: -0.05em;
+  margin: 18px 0 18px;
+}
+.ld-lead {
+  max-width: 520px;
+  font-size: 18px;
+  line-height: 1.65;
+  color: var(--sub);
+}
+.ld-big {
+  min-height: 50px;
+  padding-inline: 22px !important;
+  font-size: 15.5px !important;
+  border-radius: 12px !important;
+}
+.ld-langs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 26px;
+}
+.ld-langs li {
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+  background: var(--surface-solid);
+  border: 1px solid var(--line);
+}
+.ld-langs li:last-child {
+  color: var(--violet-ink);
+  background: var(--violet-soft);
+  border-color: transparent;
+}
+.ld-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 420px;
+}
+.ld-halo {
+  position: absolute;
+  width: min(420px, 90%);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(239 106 31 / 0.28), rgb(245 165 36 / 0.12) 55%, transparent 72%);
+  animation: halo 6s ease-in-out infinite;
+}
+@keyframes halo {
+  50% {
+    transform: scale(1.06);
+    opacity: 0.85;
+  }
+}
+.ld-pip-slot {
+  width: 340px;
+  height: 340px;
+}
+.ld-stage .mascot {
+  position: relative;
+  z-index: 1;
+}
+.ld-chip {
+  z-index: 2;
+}
+.ld-chip.c1 {
+  top: 10%;
+  left: 0;
+}
+.ld-chip.c2 {
+  top: 26%;
+  right: 0;
+}
+.ld-chip.c3 {
+  bottom: 10%;
+  left: 8%;
+}
+.ld-section {
+  padding: clamp(40px, 7vh, 80px) 0;
+}
+.ld-section-head {
+  max-width: 640px;
+  margin-bottom: 28px;
+}
+.ld-section-head h2,
+.ld-cta h2 {
+  font: 740 clamp(30px, 3.4vw, 44px) / 1.06 var(--font-display);
+  letter-spacing: -0.04em;
+  margin: 10px 0;
+}
+.ld-try .lc {
+  max-width: 880px;
+}
+.ld-features {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.ld-features li {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  padding: 22px;
+  border-radius: var(--radius-lg);
+  transition: transform var(--t) var(--ease);
+}
+.ld-features li:hover {
+  transform: translateY(-3px);
+}
+.ld-features h3,
+.ld-steps h3 {
+  font-size: 17px;
+}
+.ld-features p,
+.ld-steps p {
+  font-size: 14px;
+  line-height: 1.6;
+}
+.ld-icon,
+.ld-step-num {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  color: #fff;
+  background: linear-gradient(135deg, var(--violet-2), var(--violet));
+  box-shadow: 0 8px 18px -10px var(--orange-glow);
+}
+.ld-step-num {
+  font: 750 17px var(--font-display);
+  background: var(--ink);
+  color: var(--bg);
+  box-shadow: none;
+}
+.ld-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+.ld-steps li {
+  display: grid;
+  gap: 10px;
+  padding: 22px 4px;
+  border-top: 2px solid var(--line-strong);
+}
+.ld-steps li:first-child {
+  border-top-color: var(--violet);
+}
+.ld-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+  padding: clamp(28px, 4vw, 48px);
+  border-radius: var(--radius-xl);
+  color: #f6efe6;
+  background:
+    radial-gradient(60% 120% at 90% 10%, rgb(239 106 31 / 0.5), transparent 60%),
+    #1f1c19;
+}
+.ld-cta h2 {
+  color: #fff;
+  margin: 0 0 6px;
+}
+.ld-cta p {
+  color: #d4c8ba;
+}
+.ld-cta-ghost {
+  color: #f6efe6 !important;
+  background: rgb(255 255 255 / 0.06) !important;
+  border-color: rgb(255 255 255 / 0.2) !important;
+}
+.ld-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 28px 0 40px;
+  font-size: 13.5px;
+  font-weight: 600;
+  border-top: 1px solid var(--line);
+}
+
+/* Mentor setup: Pip introduction */
+.pip-intro {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 22px;
+}
+.pip-bubble {
+  position: relative;
+  max-width: 300px;
+  padding: 16px 18px;
+  border-radius: 18px 18px 18px 6px;
+  background: var(--surface-solid);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+.pip-bubble b {
+  display: block;
+  margin-bottom: 4px;
+  font: 700 16px var(--font-display);
+  color: var(--ink);
+}
+
+@media (max-width: 1080px) {
+  .ld-features {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 900px) {
+  .ld-hero {
+    grid-template-columns: minmax(0, 1fr);
+    text-align: left;
+  }
+  .ld-stage {
+    min-height: 340px;
+    order: -1;
+  }
+  .ld-stage .mascot {
+    width: 280px !important;
+    height: 280px !important;
+  }
+  .ld-links {
+    display: none;
+  }
+  .ld-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 560px) {
+  .ld-hide-sm {
+    display: none !important;
+  }
+  .ld-features {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ld-hero h1 {
+    font-size: 40px;
+  }
+  .ld-lead {
+    font-size: 16px;
+  }
+  .ld-chip {
+    display: none;
+  }
+  .pip-intro {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .pip-intro .mascot {
+    width: 170px !important;
+    height: 170px !important;
+  }
+}

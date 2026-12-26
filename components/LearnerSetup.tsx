@@ -15,11 +15,7 @@ import {
 } from "lucide-react";
 import { type LearnerProfile, profileSchema } from "@/lib/types";
 
-// The challenge loads the 3D mascot; keep it out of the first paint.
-const LandingChallenge = dynamic(() => import("./LandingChallenge"), {
-  ssr: false,
-  loading: () => <div className="lc skeleton" style={{ height: 420 }} />,
-});
+const Mascot = dynamic(() => import("./Mascot"), { ssr: false, loading: () => <div style={{ width: 230, height: 230 }} /> });
 
 const languages = ["Python", "JavaScript", "TypeScript", "C++", "Java", "Go", "Rust", "HTML/CSS", "SQL"];
 const cards = [
@@ -87,30 +83,30 @@ function SetupForm({ initialProfile, defaults, onStart, openLab, onCancel }: Pro
     <div className="setup">
       <section className="hero" aria-labelledby="hero-title">
         <p className="eyebrow rise">
-          <span className="accent-line" /> Your AI coding workspace
+          <span className="accent-line" /> Mentor workspace
         </p>
         <h1 id="hero-title" className="rise rise-1">
-          Learn to code
+          Let’s set up
           <br />
-          with a mentor that <span className="grad">hints first.</span>
+          <span className="grad">your session.</span>
         </h1>
         <p className="hero-lead rise rise-2">
-          Fix real bugs, run real tests and get guidance in English, Urdu or Roman Urdu. Pip watches your code
-          and cheers when it passes.
+          Tell Pip what you are learning and how you like explanations. You can change this at any time.
         </p>
-        <div className="hero-cta rise rise-3">
-          <a className="primary" href="#setup">
-            <Sparkles size={16} /> Set up a session
-          </a>
-          <a className="quiet" href="#challenge">
-            Try the challenge <ArrowRight size={15} />
-          </a>
+        <div className="pip-intro rise rise-3">
+          <Mascot size={230} greet />
+          <div className="pip-bubble">
+            <b>Hi, I’m Pip.</b>
+            <p>I give one hint at a time and show the full solution only when you ask. Paste code any time.</p>
+          </div>
+        </div>
+        <div className="hero-cta rise rise-4">
+          <button type="button" className="quiet" onClick={openLab}>
+            Warm up in the lab <ArrowRight size={15} />
+          </button>
           <Link className="ghost" href="/dashboard">
             <LayoutDashboard size={15} /> Dashboard
           </Link>
-        </div>
-        <div className="hero-visual rise rise-4">
-          <LandingChallenge openLab={openLab} />
         </div>
       </section>
 

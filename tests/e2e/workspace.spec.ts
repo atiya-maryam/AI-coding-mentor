@@ -3,7 +3,7 @@ import type { ChatRequest } from "../../lib/types";
 import { exercises } from "../../lib/exercises";
 
 async function home(page: Page) {
-  await page.goto("/");
+  await page.goto("/mentor");
   await expect(page.getByText("Set up your session")).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
 }

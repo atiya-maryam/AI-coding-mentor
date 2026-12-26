@@ -86,7 +86,7 @@ test("mentor streams a reply, regenerates the last answer and records chat activ
       body: sse({ delta: `Reply ${n}: ` }, { delta: "check the loop." }, { done: true }),
     });
   });
-  await page.goto("/");
+  await page.goto("/mentor");
   await page.getByText("Start mentoring").click();
   await page.getByLabel("Question", { exact: true }).fill("Why does my loop stop?");
   await page.getByText("Send", { exact: true }).click();
@@ -113,7 +113,7 @@ test("stop cancels a pending reply and restores the draft", async ({ page }) => 
     await new Promise<void>((resolve) => (release = resolve));
     await route.abort().catch(() => {});
   });
-  await page.goto("/");
+  await page.goto("/mentor");
   await page.getByText("Start mentoring").click();
   const field = page.getByLabel("Question", { exact: true });
   await field.fill("Explain recursion");
