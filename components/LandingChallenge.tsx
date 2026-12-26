@@ -33,7 +33,7 @@ export default function LandingChallenge({ openLab }: { openLab: () => void }) {
       setReport({ results: [], error: "This browser could not start the code runner." });
       return;
     }
-    const timer = setTimeout(() => finish({ results: [], error: "Time limit reached. Check your loop." }), 5000);
+    const timer = setTimeout(() => finish({ results: [], error: "Time limit reached. Check your loop." }), 12000); // backstop; the sandbox stops loops after 200 ms per case
     stop.current = () => {
       clearTimeout(timer);
       worker.terminate();

@@ -141,7 +141,8 @@ function Challenge({ exercise, code, onChange, onPass, onReport, onNext, initial
       const worker = new Worker(new URL("../lib/lab.worker.ts", import.meta.url), { type: "module" });
       const timeout = window.setTimeout(
         () => finish({ results: [], error: "Time limit reached. Check your loop or try again." }),
-        5000,
+        // Backstop only: the sandbox interrupts loops after 200 ms per case. A cold start downloads the engine.
+        12000,
       );
       stop.current = () => {
         clearTimeout(timeout);
