@@ -30,7 +30,7 @@ import { setMood } from "@/lib/mascot";
 import ChatMessage from "./ChatMessage";
 import { askMentor, StoppedError } from "@/lib/ask-mentor";
 
-const Mascot = dynamic(() => import("./Mascot"), { ssr: false, loading: () => <div style={{ width: 44 }} /> });
+const Mascot = dynamic(() => import("./Mascot"), { ssr: false, loading: () => <div style={{ width: 56 }} /> });
 
 type Props = {
   session: Session;
@@ -77,11 +77,18 @@ export default function ChatInterface({
   const { messages, profile } = session;
   const { language, goal, customGoal } = profile;
   const topic = customGoal || "functions";
+  const an = (word: string) => (/^[aeiou]/i.test(word) ? "an" : "a");
   const ideas = {
-    concept: [`Explain ${topic} with an example.`, "Quiz me on what I just learned."],
-    debug: ["How do I trace a bug step by step?", "What edge cases should I test?"],
-    interview: [`Give me a ${profile.skillLevel} interview problem.`, "Help me explain time complexity."],
-    project: [`Plan a small ${language} project${customGoal ? " about " + topic : ""}.`, "How do I structure the files?"],
+    concept: [`Explain ${topic} with a simple example.`, "Quiz me on what I have just learned."],
+    debug: ["How do I trace a bug step by step?", "Which edge cases should I test?"],
+    interview: [
+      `Give me ${an(profile.skillLevel)} ${profile.skillLevel}-level interview problem.`,
+      "Help me explain time complexity.",
+    ],
+    project: [
+      `Help me plan a small ${language} project${customGoal ? ` about ${topic}` : ""}.`,
+      "How should I structure the files?",
+    ],
   };
   const [input, setInput] = useState("");
   const [code, setCode] = useState("");
@@ -212,7 +219,11 @@ export default function ChatInterface({
                 <strong>
                   {language} · {titles[goal]}
                 </strong>
-                <span>{messages.length ? `${messages.length / 2} questions` : "New conversation"}</span>
+                <span>
+                  {messages.length
+                    ? `${messages.length / 2} ${messages.length === 2 ? "question" : "questions"}`
+                    : "New conversation"}
+                </span>
               </button>
             </li>
           ) : null}
@@ -246,7 +257,7 @@ export default function ChatInterface({
       <div className="panel chat">
         <div className="chat-head">
           <div className="chat-title">
-            <Mascot size={44} track={false} />
+            <Mascot size={56} track={false} />
             <div>
               <h2>
                 {language} <span className="muted">/</span> {titles[goal]}
@@ -279,7 +290,14 @@ export default function ChatInterface({
         <div className="chat-body" role="log" aria-label="Conversation">
           {!messages.length && !live && (
             <div className="welcome">
-              <ChatMessage message={{ role: "mentor", content: greeting }} />
+              <div className="welcome-pip">
+                <Mascot size={150} />
+                <div className="pip-bubble" dir="auto">
+                  <b>Pip</b>
+                  <p>{greeting}</p>
+                </div>
+              </div>
+              <p className="sub prompts-label">Try one of these</p>
               <div className="prompts">
                 {ideas[goal].map((idea) => (
                   <button
