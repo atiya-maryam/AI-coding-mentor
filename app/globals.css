@@ -3919,3 +3919,169 @@ a.primary:hover {
     height: 170px !important;
   }
 }
+
+/* =========================================================
+   Mentor workspace layout: header never covers the chat
+   ========================================================= */
+.topbar {
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+}
+.nav {
+  min-height: 64px;
+}
+/* The chat fills exactly the space below the measured header. */
+.chat-layout {
+  height: calc(100dvh - var(--nav-h, 66px) - 36px);
+  min-height: 520px;
+  margin: 18px 0;
+  grid-template-columns: 272px minmax(0, 1fr);
+  gap: 18px;
+}
+.history[data-open="true"] {
+  top: calc(var(--nav-h, 66px) + 10px);
+}
+.chat-head {
+  padding: 14px 22px;
+  background: color-mix(in srgb, var(--surface-solid) 70%, transparent);
+}
+.chat-title h2 {
+  font-size: 18px;
+}
+.chat-head .row {
+  flex-shrink: 0;
+}
+.chat-body {
+  padding: 10px 28px 20px;
+}
+/* Readable line length, centered in wide panels. */
+.chat-body > * {
+  max-width: 800px;
+  margin-inline: auto;
+}
+.message {
+  padding: 18px 0;
+}
+.message + .message {
+  border-top: 1px solid var(--line);
+}
+.message:not(.from-ai) .bubble {
+  background: var(--violet-soft);
+  border-color: transparent;
+  color: var(--ink);
+}
+.welcome {
+  gap: 14px;
+  padding: 20px 0 8px;
+}
+.welcome-pip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.welcome-pip .pip-bubble {
+  max-width: 460px;
+  font-size: 15px;
+}
+.prompts-label {
+  margin: 4px 0 -4px;
+}
+.prompts {
+  margin-left: 0;
+}
+.prompts button {
+  min-height: 52px;
+  font-size: 14px;
+  color: var(--ink);
+}
+.composer {
+  padding: 10px 22px 14px;
+  background: color-mix(in srgb, var(--surface-solid) 60%, transparent);
+}
+.composer > * {
+  max-width: 800px;
+  margin-inline: auto;
+}
+.actions {
+  margin: 2px auto 8px;
+}
+.entry {
+  border-radius: 16px;
+  padding: 12px 14px 10px;
+}
+.entry textarea {
+  font-size: 15px;
+}
+
+/* Compact, informative notices */
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  background: var(--surface-solid);
+  border: 1px solid var(--line);
+  animation: rise 0.3s var(--ease) both;
+}
+.note svg {
+  margin-top: 2px;
+  color: var(--violet);
+}
+.note b {
+  color: var(--ink);
+}
+.note .link,
+.note button {
+  font-size: 13px;
+  white-space: nowrap;
+}
+.note.warn svg {
+  color: var(--warn);
+}
+.note-body {
+  flex: 1;
+  min-width: 0;
+}
+.note code {
+  font-size: 12px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--surface-2);
+}
+
+@media (max-width: 1080px) {
+  .chat-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .chat-layout {
+    margin: 10px 0;
+    height: calc(100dvh - var(--nav-h, 120px) - 20px);
+    min-height: 460px;
+  }
+  .chat-body {
+    padding: 6px 14px 14px;
+  }
+  .composer {
+    padding: 8px 12px 10px;
+  }
+  .welcome-pip .mascot {
+    width: 110px !important;
+    height: 110px !important;
+  }
+}
+@media (max-width: 520px) {
+  .brand-text {
+    display: none;
+  }
+  .welcome-pip {
+    align-items: flex-start;
+  }
+  .chat-head .quiet {
+    padding: 7px 9px;
+  }
+}

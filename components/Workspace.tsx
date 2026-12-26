@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Braces, CodeXml, LayoutDashboard, MessageSquareText, Trophy } from "lucide-react";
@@ -44,6 +44,19 @@ export default function Workspace() {
   const [chatId, setChatId] = useState<string | null>(null);
   const learner = useLearner();
   const account = learner?.store.kind === "account";
+  const header = useRef<HTMLElement>(null);
+
+  // The header wraps onto more rows on small screens. Publish its real height so the
+  // chat panel sizes itself below it instead of sliding underneath.
+  useEffect(() => {
+    const el = header.current;
+    if (!el) return;
+    const set = () => document.documentElement.style.setProperty("--nav-h", `${el.offsetHeight}px`);
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   useEffect(() => {
     // Do not use browser storage while rendering server HTML.
@@ -196,7 +209,7 @@ export default function Workspace() {
 
   return (
     <>
-      <header className="topbar">
+      <header className="topbar" ref={header}>
         <div className="wrap nav">
           <Link className="brand" href="/" aria-label="AI Coding Mentor home">
             <span className="logomark">
