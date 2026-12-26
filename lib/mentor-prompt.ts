@@ -10,7 +10,8 @@ const languages = {
   auto: "Match the learner's language, including Roman Urdu.",
   english: "Explain in English.",
   "roman-urdu": "Explain in Roman Urdu using Latin characters. Keep code and identifiers intact.",
-  urdu: "Explain in Urdu script. Keep code and identifiers intact.",
+  urdu:
+    "Write all explanations in Urdu using the Urdu (Perso-Arabic) script, for example: یہ ایک متغیر ہے۔ Do not use Roman Urdu or English sentences, even if the learner writes in Roman Urdu or English. Keep code, identifiers and technical keywords in their original form.",
 };
 const rules = {
   coach:
