@@ -24,6 +24,7 @@ import type { Snapshot } from "@/lib/learning";
 import { summarize, type HeatCell } from "@/lib/stats";
 import { useLearner } from "@/lib/use-learning";
 import { applyTheme, storedTheme } from "@/lib/theme";
+import { supabaseConfig } from "@/lib/supabase/config";
 
 const Mascot = dynamic(() => import("./Mascot"), { ssr: false, loading: () => <div style={{ width: 96 }} /> });
 
@@ -219,11 +220,16 @@ export default function Dashboard() {
         </div>
         {guest && (
           <p className="guest-note">
-            Guest mode keeps progress in this browser.{" "}
-            <Link className="link" href="/signup">
-              Create an account
-            </Link>{" "}
-            to sync it.
+            Guest mode keeps progress in this browser.
+            {supabaseConfig() && (
+              <>
+                {" "}
+                <Link className="link" href="/signup">
+                  Create an account
+                </Link>{" "}
+                to sync it.
+              </>
+            )}
           </p>
         )}
       </section>

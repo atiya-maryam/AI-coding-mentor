@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { signOut, useLearner } from "@/lib/use-learning";
 import ThemeToggle from "./ThemeToggle";
+import { supabaseConfig } from "@/lib/supabase/config";
 
 export { ThemeToggle };
 
@@ -139,10 +140,12 @@ export default function AppShell({ page, children }: { page: Page; children: Rea
               <button className="quiet" onClick={leave} aria-label="Sign out">
                 <LogOut size={15} /> <span className="label">Sign out</span>
               </button>
-            ) : (
+            ) : supabaseConfig() ? (
               <Link className="quiet" href="/login" aria-label="Sign in">
                 <LogIn size={15} /> <span className="label">Sign in</span>
               </Link>
+            ) : (
+              <span />
             )}
             <ThemeToggle />
           </div>

@@ -4,6 +4,16 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { RootState } from "@react-three/fiber";
 
+// three.js r188 logs deprecation notices from inside React Three Fiber. They are not actionable here.
+if (typeof window !== "undefined" && !(window as { __threeQuiet?: boolean }).__threeQuiet) {
+  (window as { __threeQuiet?: boolean }).__threeQuiet = true;
+  const warn = console.warn.bind(console);
+  console.warn = (...args: unknown[]) => {
+    if (typeof args[0] === "string" && /^THREE\.(Clock|WebGLShadowMap)/.test(args[0])) return;
+    warn(...args);
+  };
+}
+
 /* ---------------- Materials: orange, white, charcoal ---------------- */
 
 export function useMats() {
@@ -55,7 +65,7 @@ const reduced = () => typeof window !== "undefined" && matchMedia("(prefers-redu
  * Per-robot animation state: gaze target relative to this canvas, blink openness,
  * time and a motion scale (smaller when the user prefers reduced motion).
  */
-export function useRig(seed = 0) {
+export function useRig(seed = 0, track = true) {
   const s = useRef({ next: 1.2 + seed * 0.7, start: -10, double: false, gx: 0, gy: 0 });
   const motion = useMemo(() => (reduced() ? 0.25 : 1), []);
   return (state: RootState, delta: number) => {
@@ -63,7 +73,7 @@ export function useRig(seed = 0) {
     const r = state.gl.domElement.getBoundingClientRect();
     let tx = 0;
     let ty = 0;
-    const idle = !cursor.seen || performance.now() - cursor.moved > 3500;
+    const idle = !track || !cursor.seen || performance.now() - cursor.moved > 3500;
     if (idle) {
       // Gentle wandering gaze when the cursor is still.
       tx = Math.sin(t * 0.35) * 0.35;

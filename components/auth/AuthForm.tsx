@@ -169,7 +169,7 @@ export default function AuthForm({ mode, next: rawNext, initialError }: { mode: 
           <span className="float-chip c3">
             <b>4 / 4</b> tests pass
           </span>
-          <Mascot size={210} greet mood={done ? "celebrate" : error ? "curious" : undefined} />
+          <Mascot size={260} greet mood={done ? "celebrate" : error ? "curious" : undefined} />
         </div>
         <div>
           <h2>Learn with a mentor that hints before it tells.</h2>
@@ -200,9 +200,10 @@ export default function AuthForm({ mode, next: rawNext, initialError }: { mode: 
             <p className="muted">{text.lead}</p>
           </div>
           {!configured && (
-            <p className="notice" role="status">
-              Accounts are not set up on this server yet. Continue as a guest: your progress stays in this browser.
-            </p>
+            <div className="guest-card">
+              <b>Start learning right away</b>
+              <p>No sign-up needed. Your lab progress, streak and settings are saved in this browser.</p>
+            </div>
           )}
           {error && (
             <p className="notice error" role="alert">
@@ -324,7 +325,7 @@ export default function AuthForm({ mode, next: rawNext, initialError }: { mode: 
             </>
           )}
           {(mode === "login" || mode === "signup") && (
-            <button className="guest" onClick={guest}>
+            <button className={configured ? "guest" : "primary wide"} onClick={guest}>
               <UserRound size={16} /> Continue as guest <ArrowRight size={15} />
             </button>
           )}

@@ -11,16 +11,23 @@ async function replaceCode(page: Page, text: string) {
 }
 const nova = (page: Page) => page.locator(".mascot").first();
 
-test("landing shows Nova and the typing demo finishes with passing tests", async ({ page }) => {
+test("landing challenge runs real tests and Pip reacts to the result", async ({ page }) => {
   await page.goto("/");
   await expect(nova(page)).toBeVisible();
-  await expect(page.getByText("4 / 4 tests pass")).toBeVisible({ timeout: 10000 });
+  const code = page.getByLabel("Challenge code");
+  await page.getByRole("button", { name: "Run code" }).click();
+  await expect(page.getByText("0 of 4 cases pass", { exact: false })).toBeVisible();
+  await expect(nova(page)).toHaveAttribute("data-mood", "curious");
+  await code.fill(exercises[0].solution);
+  await expect(nova(page)).toHaveAttribute("data-mood", "typing");
+  await code.press("ControlOrMeta+Enter");
+  await expect(page.getByText("All 4 cases pass. Nice fix!")).toBeVisible();
+  await expect(nova(page)).toHaveAttribute("data-mood", "celebrate");
   await page.getByRole("button", { name: "Java", exact: true }).click();
   await expect(page.getByLabel("Programming language")).toHaveValue("Java");
-  await page.getByRole("button", { name: "Try a JavaScript challenge" }).click();
+  await page.getByRole("button", { name: "More challenges" }).click();
   await expect(page.getByText("Run tests")).toBeVisible();
 });
-
 test("Nova reacts to failing and passing lab runs, and the console logs each case", async ({ page }) => {
   await page.goto("/?lab=even");
   await page.getByText("Run tests").click();
@@ -126,10 +133,21 @@ test("auth pages use a split layout with Nova on desktop and stack on mobile", a
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
-test("reduced motion still shows final states", async ({ browser }) => {
+test("reduced motion still renders the challenge and mascot", async ({ browser }) => {
   const context = await browser.newContext({ reducedMotion: "reduce" });
   const page = await context.newPage();
   await page.goto("http://127.0.0.1:3217/");
-  await expect(page.getByText("4 / 4 tests pass")).toBeVisible();
+  await expect(page.getByLabel("Challenge code")).toBeVisible();
+  await expect(page.locator(".mascot").first()).toBeVisible();
   await context.close();
+});
+
+test("without accounts configured, auth pages show a clean guest path", async ({ page }) => {
+  await page.goto("/signup");
+  await expect(page.getByText("Start learning right away")).toBeVisible();
+  await expect(page.getByText(/not set up|not configured/i)).toHaveCount(0);
+  await page.getByRole("button", { name: "Continue as guest" }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page.getByText("Guest mode keeps progress in this browser.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Create an account" })).toHaveCount(0);
 });

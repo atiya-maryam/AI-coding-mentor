@@ -14,12 +14,11 @@ import {
   Sparkles,
 } from "lucide-react";
 import { type LearnerProfile, profileSchema } from "@/lib/types";
-import TypingDemo from "./TypingDemo";
 
-// The mascot is decorative here; load it after the form.
-const Mascot = dynamic(() => import("./Mascot"), {
+// The challenge loads the 3D mascot; keep it out of the first paint.
+const LandingChallenge = dynamic(() => import("./LandingChallenge"), {
   ssr: false,
-  loading: () => <div style={{ width: 132, height: 132 }} />,
+  loading: () => <div className="lc skeleton" style={{ height: 420 }} />,
 });
 
 const languages = ["Python", "JavaScript", "TypeScript", "C++", "Java", "Go", "Rust", "HTML/CSS", "SQL"];
@@ -91,28 +90,27 @@ function SetupForm({ initialProfile, defaults, onStart, openLab, onCancel }: Pro
           <span className="accent-line" /> Your AI coding workspace
         </p>
         <h1 id="hero-title" className="rise rise-1">
-          Learn to code,
+          Learn to code
           <br />
-          <span className="grad">at your pace.</span>
+          with a mentor that <span className="grad">hints first.</span>
         </h1>
         <p className="hero-lead rise rise-2">
-          Ask a question, work through a hint, then test your own fix in a real sandbox. Explanations in
-          English, Urdu or Roman Urdu.
+          Fix real bugs, run real tests and get guidance in English, Urdu or Roman Urdu. Pip watches your code
+          and cheers when it passes.
         </p>
         <div className="hero-cta rise rise-3">
           <a className="primary" href="#setup">
             <Sparkles size={16} /> Set up a session
           </a>
-          <button type="button" className="quiet" onClick={openLab}>
-            Try a challenge <ArrowRight size={15} />
-          </button>
+          <a className="quiet" href="#challenge">
+            Try the challenge <ArrowRight size={15} />
+          </a>
           <Link className="ghost" href="/dashboard">
             <LayoutDashboard size={15} /> Dashboard
           </Link>
         </div>
         <div className="hero-visual rise rise-4">
-          <Mascot size={132} greet />
-          <TypingDemo onOpen={openLab} />
+          <LandingChallenge openLab={openLab} />
         </div>
       </section>
 
