@@ -4089,3 +4089,34 @@ a.primary:hover {
 :root[data-theme="dark"] :is(.entry, select, input) {
   background: #161517;
 }
+
+/* Landing challenge: highlighted code under the editable textarea */
+.lc-code {
+  position: relative;
+  min-width: 0;
+}
+.lc-shadow,
+.lc-code textarea {
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  white-space: pre;
+  tab-size: 2;
+}
+.lc-shadow {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  color: #f4ede1;
+}
+.lc-code textarea {
+  position: relative;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  background: transparent;
+}
+.lc-code textarea::selection {
+  -webkit-text-fill-color: #fff;
+  background: rgb(239 106 31 / 0.35);
+}
