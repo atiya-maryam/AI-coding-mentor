@@ -34,5 +34,13 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# Browser test output
+/test-results/
+/playwright-report/
+
+# All env files (the template .env.example is tracked explicitly)
+.env*
+!.env.example
+
 # Local IDE configuration
 /.kiro/steering/

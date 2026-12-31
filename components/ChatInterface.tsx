@@ -1,351 +1,433 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
-import { LearnerProfile, ChatMessage as ChatMessageType } from "@/lib/types";
-import ChatMessage from "./ChatMessage";
+import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import {
-  Send,
+  ArrowRight,
+  CheckCheck,
+  CircleAlert,
   Code2,
-  RotateCcw,
+  Info,
+  History,
+  Lightbulb,
+  MessageSquarePlus,
+  RefreshCw,
+  Send,
   SlidersHorizontal,
-  Sparkles,
-  AlertCircle,
-  HelpCircle,
-  Loader2,
+  Square,
   Trash2,
+  X,
 } from "lucide-react";
+import {
+  makeRequest,
+  MAX_CODE,
+  MAX_QUESTION,
+  MAX_REPLY,
+  type ChatMessage as Message,
+  type Session,
+  type Mode,
+} from "@/lib/types";
+import type { ChatSummary } from "@/lib/learning";
+import { setMood } from "@/lib/mascot";
+import ChatMessage from "./ChatMessage";
+import { askMentor, StoppedError } from "@/lib/ask-mentor";
 
-interface ChatInterfaceProps {
-  profile: LearnerProfile;
-  onResetProfile: () => void;
+const Mascot = dynamic(() => import("./Mascot"), { ssr: false, loading: () => <div style={{ width: 56 }} /> });
+
+type Props = {
+  session: Session;
+  onEdit: () => void;
+  /** `added` lists new messages; `replaced` means they replace the last pair (regenerate). */
+  onSave: (session: Session | null, added?: Message[], replaced?: boolean) => void;
+  openLab: () => void;
+  historyNote?: string;
+  /** Saved conversations for signed-in learners; null for guests. */
+  history?: ChatSummary[] | null;
+  currentId?: string | null;
+  onOpenChat?: (id: string) => void;
+  onNewChat?: () => void;
+  /** Whether the server has an AI key. null while unknown. */
+  aiReady?: boolean | null;
+};
+type Live = { question: Message; reply: string; replacing: boolean };
+
+const titles = {
+  concept: "Learn a concept",
+  project: "Build a project",
+  debug: "Debug code",
+  interview: "Interview prep",
+};
+
+function ago(iso: string) {
+  const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (mins < 1) return "Just now";
+  if (mins < 60) return `${mins} min ago`;
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return `${hours} h ago`;
+  return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
-export default function ChatInterface({ profile, onResetProfile }: ChatInterfaceProps) {
-  const [messages, setMessages] = useState<ChatMessageType[]>([]);
+export default function ChatInterface({
+  session,
+  onEdit,
+  onSave,
+  openLab,
+  historyNote = "Tab session",
+  history = null,
+  currentId = null,
+  onOpenChat,
+  onNewChat,
+  aiReady = null,
+}: Props) {
+  const { messages, profile } = session;
+  const { language, goal, customGoal } = profile;
+  const topic = customGoal || "functions";
+  const an = (word: string) => (/^[aeiou]/i.test(word) ? "an" : "a");
+  const ideas = {
+    concept: [`Explain ${topic} with a simple example.`, "Quiz me on what I have just learned."],
+    debug: ["How do I trace a bug step by step?", "Which edge cases should I test?"],
+    interview: [
+      `Give me ${an(profile.skillLevel)} ${profile.skillLevel}-level interview problem.`,
+      "Help me explain time complexity.",
+    ],
+    project: [
+      `Help me plan a small ${language} project${customGoal ? ` about ${topic}` : ""}.`,
+      "How should I structure the files?",
+    ],
+  };
   const [input, setInput] = useState("");
-  const [codeSnippet, setCodeSnippet] = useState("");
-  const [showCodeInput, setShowCodeInput] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [apiError, setApiError] = useState<string | null>(null);
-
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-
-  // Initial welcome message from mentor
-  useEffect(() => {
-    const welcomeText = `👋 **Assalam-o-Alaikum & Welcome!**
-
-I am your **AI Coding Mentor**. I see you're ready to explore **${profile.language}** at a **${profile.skillLevel}** level with a focus on **${profile.goal === "concept" ? "learning concepts" : profile.goal === "debug" ? "debugging code" : profile.goal === "project" ? "building a project" : "interview prep"}**!
-
-Remember: *There are no silly questions in programming.* I'm here to explain concepts step-by-step with real-world analogies, give hints, and celebrate your progress.
-
-Feel free to ask a question or click **"Paste Code"** below to share code you'd like to inspect together!`;
-
-    setMessages([
-      {
-        id: "welcome-msg",
-        role: "mentor",
-        content: welcomeText,
-        createdAt: Date.now(),
-      },
-    ]);
-  }, [profile]);
+  const [code, setCode] = useState("");
+  const [expanded, setExpanded] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const [live, setLive] = useState<Live | null>(null);
+  const [showHistory, setShowHistory] = useState(false);
+  const lastMode = useRef<Mode>("coach");
+  const active = useRef<AbortController | null>(null);
+  const end = useRef<HTMLDivElement>(null);
+  const hasDraft = Boolean(input.trim() || code.trim());
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, isLoading]);
+    end.current?.scrollIntoView({ block: "nearest" });
+  }, [messages, pending, live?.reply]);
+  useEffect(
+    () => () => {
+      active.current?.abort();
+      setMood("idle", 0);
+    },
+    [],
+  );
 
-  const quickPrompts = getSuggestedPrompts(profile);
-
-  const handleSend = async (customText?: string) => {
-    const textToSend = customText !== undefined ? customText : input;
-    if (!textToSend.trim() && !codeSnippet.trim()) return;
-
-    const userMessage: ChatMessageType = {
-      id: "usr-" + Date.now(),
-      role: "user",
-      content: textToSend.trim() || "Can you please review the attached code?",
-      codeSnippet: codeSnippet.trim() || undefined,
-      createdAt: Date.now(),
-    };
-
-    const newMessages = [...messages, userMessage];
-    setMessages(newMessages);
-    setInput("");
-    setCodeSnippet("");
-    setShowCodeInput(false);
-    setIsLoading(true);
-    setApiError(null);
-
-    try {
-      const res = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          messages: newMessages,
-          profile,
-          codeSnippet: userMessage.codeSnippet,
-        }),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        if (res.status === 401) {
-          setApiError(
-            "⚠️ GEMINI_API_KEY is not set in `.env.local`. Create `.env.local` with `GEMINI_API_KEY=your_key` and restart the server to chat with live AI."
-          );
-        } else {
-          setApiError(data?.error || data?.details || "Failed to get mentor response.");
-        }
-        return;
+  async function send(mode: Mode = "coach", text = input, regenerate = false) {
+    const base = regenerate ? messages.slice(0, -2) : messages;
+    const last = messages.at(-2);
+    const snippet = regenerate ? (last?.role === "user" ? (last.codeSnippet ?? "") : "") : code;
+    if (active.current || (!text.trim() && !snippet.trim())) return;
+    const controller = new AbortController();
+    active.current = controller;
+    const request = makeRequest({ profile, messages: base }, text, snippet, mode);
+    const question = request.messages[request.messages.length - 1];
+    // The question moves into the conversation while the reply streams; restored on failure.
+    if (!regenerate) setInput("");
+    setLive({ question, reply: "", replacing: regenerate });
+    setPending(true);
+    setError("");
+    setMood("thinking");
+    const commit = (reply: string) => {
+      const answer: Message = { role: "mentor", content: reply.slice(0, MAX_REPLY) };
+      onSave({ profile, messages: [...base.slice(-58), question, answer] }, [question, answer], regenerate);
+      lastMode.current = mode;
+      if (!regenerate) {
+        setInput("");
+        setCode("");
+        setExpanded(false);
       }
-
-      const mentorMessage: ChatMessageType = {
-        id: "mnt-" + Date.now(),
-        role: "mentor",
-        content: data.reply,
-        createdAt: Date.now(),
-      };
-
-      setMessages((prev) => [...prev, mentorMessage]);
-    } catch (err: any) {
-      console.error(err);
-      setApiError("Network or server error. Please verify your connection.");
+    };
+    try {
+      const reply = await askMentor(request, controller.signal, (partial) =>
+        setLive((prev) => prev && { ...prev, reply: partial }),
+      );
+      commit(reply);
+      setMood(mode === "solution" ? "celebrate" : "idle", mode === "solution" ? 2200 : 0);
+    } catch (err) {
+      if (err instanceof StoppedError) {
+        // Keep whatever arrived so the learner does not lose a useful partial answer.
+        if (err.partial.trim()) commit(err.partial.trimEnd() + "\n\n*(Reply stopped early.)*");
+        else if (!regenerate) setInput(text);
+        if (err.reason) setError(err.reason);
+        setMood(err.reason ? "curious" : "idle");
+      } else {
+        if (!regenerate) setInput(text);
+        if (!controller.signal.aborted) {
+          setError(err instanceof Error ? err.message : "Try again later.");
+          setMood("curious");
+        } else setMood("idle", 0);
+      }
     } finally {
-      setIsLoading(false);
+      active.current = null;
+      setLive(null);
+      setPending(false);
     }
-  };
+  }
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      handleSend();
-    }
-  };
+  function regenerate() {
+    const last = messages.at(-2);
+    if (last?.role !== "user") return;
+    void send(lastMode.current, last.content, true);
+  }
 
-  const clearChat = () => {
-    if (confirm("Are you sure you want to clear this conversation?")) {
-      setMessages([]);
-      setApiError(null);
-    }
-  };
+  function clear() {
+    if (!confirm("Clear this conversation and its draft from this tab?")) return;
+    onSave({ profile, messages: [] });
+    setInput("");
+    setCode("");
+    setExpanded(false);
+    setError("");
+  }
+
+  const hint = "Give me one more hint without revealing the answer.";
+  const solution = "Show me the solution and explain why it works.";
+  const greeting =
+    profile.explainIn === "roman-urdu"
+      ? "Assalam-o-Alaikum! Apna sawal likho ya code paste karo. Hum pehle hint se shuru karenge."
+      : profile.explainIn === "urdu"
+        ? "اپنا سوال لکھیں یا کوڈ شامل کریں۔ ہم ایک اشارے سے شروع کریں گے۔"
+        : "What would you like to work on? Share a question or paste a snippet. We’ll start with a hint.";
 
   return (
-    <div className="flex flex-col h-[calc(100vh-2rem)] max-w-5xl mx-auto my-4 w-full bg-slate-50 border border-slate-200/90 rounded-2xl shadow-xl overflow-hidden">
-      {/* Top Navigation Bar */}
-      <div className="bg-white border-b border-slate-200 px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 shadow-sm">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
-            🤖
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="font-bold text-slate-900 text-base">AI Coding Mentor</h2>
-              <span className="flex items-center gap-1 text-[11px] font-semibold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                Active
-              </span>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 mt-0.5">
-              <span className="font-semibold text-slate-700 bg-slate-100 px-2 py-0.5 rounded">
-                {profile.language}
-              </span>
-              <span>•</span>
-              <span className="capitalize">{profile.skillLevel}</span>
-              <span>•</span>
-              <span className="text-emerald-700 font-medium capitalize">
-                {profile.goal}
-              </span>
-            </div>
+    <div className="chat-layout">
+      <aside className="panel history" aria-label="Conversation history" data-open={showHistory}>
+        <div className="history-head">
+          <h2>Conversations</h2>
+          <div className="row">
+            <button
+              className="icon-button"
+              aria-label="New conversation"
+              title="New conversation"
+              disabled={pending}
+              onClick={() => {
+                setShowHistory(false);
+                (onNewChat ?? onEdit)();
+              }}
+            >
+              <MessageSquarePlus size={16} />
+            </button>
+            <button className="icon-button history-toggle" aria-label="Close history" onClick={() => setShowHistory(false)}>
+              <X size={16} />
+            </button>
           </div>
         </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            onClick={clearChat}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors"
-            title="Clear Chat History"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Clear</span>
-          </button>
-          <button
-            onClick={onResetProfile}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-300 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 transition-colors"
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5" />
-            <span>Change Profile</span>
-          </button>
-        </div>
-      </div>
-
-      {/* API Warning Notice if any */}
-      {apiError && (
-        <div className="bg-amber-50 border-b border-amber-200 px-4 py-2.5 text-xs text-amber-900 flex items-start sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-amber-600 flex-shrink-0" />
-            <span>{apiError}</span>
-          </div>
-          <button
-            onClick={() => setApiError(null)}
-            className="text-amber-700 hover:text-amber-950 font-bold ml-auto"
-          >
-            ×
-          </button>
-        </div>
-      )}
-
-      {/* Messages Scroll Area */}
-      <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
-        {messages.map((msg) => (
-          <ChatMessage key={msg.id} message={msg} />
-        ))}
-
-        {isLoading && (
-          <div className="flex items-center gap-3 text-slate-500 text-sm py-2 px-3 bg-white rounded-xl border border-slate-200/80 w-fit animate-pulse shadow-sm">
-            <Loader2 className="w-4 h-4 text-emerald-600 animate-spin" />
-            <span>Mentor is thinking and preparing guidance...</span>
-          </div>
-        )}
-
-        <div ref={messagesEndRef} />
-      </div>
-
-      {/* Suggested Quick Prompts */}
-      {messages.length <= 2 && (
-        <div className="px-4 py-2 bg-slate-100/70 border-t border-slate-200">
-          <div className="text-[11px] font-semibold text-slate-500 mb-1.5 flex items-center gap-1">
-            <Sparkles className="w-3 h-3 text-emerald-600" />
-            Suggested questions to get started:
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {quickPrompts.map((prompt, i) => (
-              <button
-                key={i}
-                onClick={() => handleSend(prompt)}
-                disabled={isLoading}
-                className="text-xs bg-white border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50 text-slate-700 hover:text-emerald-900 rounded-full px-3 py-1 transition-all text-left"
-              >
-                {prompt}
+        <ul>
+          {history === null || !history.some((h) => h.id === currentId) ? (
+            <li>
+              <button className="history-item" aria-current="true" onClick={() => setShowHistory(false)}>
+                <strong>
+                  {language} · {titles[goal]}
+                </strong>
+                <span>
+                  {messages.length
+                    ? `${messages.length / 2} ${messages.length === 2 ? "question" : "questions"}`
+                    : "New conversation"}
+                </span>
               </button>
-            ))}
+            </li>
+          ) : null}
+          {history?.map((h) => (
+            <li key={h.id}>
+              <button
+                className="history-item"
+                aria-current={h.id === currentId}
+                disabled={pending}
+                onClick={() => {
+                  setShowHistory(false);
+                  if (h.id !== currentId) onOpenChat?.(h.id);
+                }}
+              >
+                <strong>
+                  {h.topic || `${h.language} · ${titles[h.goal as keyof typeof titles] ?? h.goal}`}
+                </strong>
+                <span>
+                  {h.topic ? `${h.language} · ` : ""}
+                  {ago(h.updatedAt)}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        {history === null && (
+          <p className="fine">Guest chats stay in this tab. Sign in to keep a history of past conversations.</p>
+        )}
+      </aside>
+
+      <div className="panel chat">
+        <div className="chat-head">
+          <div className="chat-title">
+            <Mascot size={56} track={false} />
+            <div>
+              <h2>
+                {language} <span className="muted">/</span> {titles[goal]}
+              </h2>
+              <p className="muted">
+                <span className="capitalize">
+                  {profile.skillLevel} · {profile.explainIn.replace("-", " ")}
+                </span>{" "}
+                · {historyNote}
+              </p>
+            </div>
+          </div>
+          <div className="row">
+            <button
+              className="icon-button history-toggle"
+              aria-label="Show conversation history"
+              aria-expanded={showHistory}
+              onClick={() => setShowHistory(!showHistory)}
+            >
+              <History size={16} />
+            </button>
+            <button className="quiet" disabled={pending} onClick={onEdit}>
+              <SlidersHorizontal size={15} /> Edit
+            </button>
+            <button className="icon-button" disabled={pending} onClick={clear} aria-label="Clear conversation">
+              <Trash2 size={16} />
+            </button>
           </div>
         </div>
-      )}
-
-      {/* Input Area */}
-      <div className="p-3 sm:p-4 bg-white border-t border-slate-200">
-        {/* Expandable Code Snippet Input */}
-        {showCodeInput && (
-          <div className="mb-3 rounded-xl border border-emerald-300 bg-slate-900 p-3 shadow-inner">
-            <div className="flex items-center justify-between text-xs text-slate-400 mb-2">
-              <span className="flex items-center gap-1 font-mono text-emerald-400">
-                <Code2 className="w-3.5 h-3.5" />
-                Paste your {profile.language} code here:
+        <div className="chat-body" role="log" aria-label="Conversation">
+          {!messages.length && !live && (
+            <div className="welcome">
+              <div className="welcome-pip">
+                <div className="pip-bubble" dir="auto">
+                  <b>Pip</b>
+                  <p>{greeting}</p>
+                </div>
+              </div>
+              <p className="sub prompts-label">Try one of these</p>
+              <div className="prompts">
+                {ideas[goal].map((idea) => (
+                  <button
+                    className="quiet"
+                    key={idea}
+                    disabled={pending || hasDraft}
+                    onClick={() => send("coach", idea)}
+                  >
+                    {idea}
+                    <ArrowRight size={15} />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {(live?.replacing ? messages.slice(0, -1) : messages).map((message, i) => (
+            <ChatMessage key={i} message={message} language={language} />
+          ))}
+          {live && !live.replacing && <ChatMessage message={live.question} language={language} />}
+          {live?.reply && (
+            <div aria-busy="true" className="streaming">
+              <ChatMessage message={{ role: "mentor", content: live.reply }} language={language} />
+            </div>
+          )}
+          {pending && !live?.reply && (
+            <div className="thinking" role="status">
+              <span className="pulse-dots" aria-hidden="true">
+                <i />
+                <i />
+                <i />
               </span>
-              <button
-                onClick={() => setShowCodeInput(false)}
-                className="text-slate-400 hover:text-white"
-              >
-                Hide
+              Thinking…
+            </div>
+          )}
+          <div ref={end} />
+        </div>
+        <div className="composer">
+          {error ? (
+            <div role="alert" className="note warn">
+              <CircleAlert size={16} />
+              <span className="note-body">{error}</span>
+              <button className="link" onClick={openLab}>
+                Open practice lab
               </button>
             </div>
+          ) : (
+            aiReady === false && (
+              <div role="status" className="note">
+                <Info size={16} />
+                <span className="note-body">
+                  <b>AI replies are off.</b> Add a Gemini API key to enable them. The practice lab works now.
+                </span>
+                <button className="link" onClick={openLab}>
+                  Go to the lab
+                </button>
+              </div>
+            )
+          )}
+          {!!messages.length && !pending && !hasDraft && (
+            <div className="actions">
+              <button className="quiet chip hint-chip" onClick={() => send("hint", hint)}>
+                <Lightbulb size={15} /> Give me a hint
+              </button>
+              <button className="quiet chip sol-chip" onClick={() => send("solution", solution)}>
+                <CheckCheck size={15} /> Show solution
+              </button>
+              <button className="quiet chip" onClick={regenerate} aria-label="Regenerate last reply">
+                <RefreshCw size={14} /> Regenerate
+              </button>
+            </div>
+          )}
+          <div className="entry">
+            {expanded && (
+              <textarea
+                aria-label="Code snippet"
+                className="snippet"
+                spellCheck={false}
+                maxLength={MAX_CODE}
+                rows={5}
+                value={code}
+                disabled={pending}
+                placeholder={`Paste your ${language} code`}
+                onChange={(e) => setCode(e.target.value)}
+              />
+            )}
             <textarea
-              rows={5}
-              value={codeSnippet}
-              onChange={(e) => setCodeSnippet(e.target.value)}
-              placeholder={`# Paste your ${profile.language} code snippet here...\ndef example():\n    pass`}
-              className="w-full bg-slate-950 text-emerald-300 font-mono text-xs sm:text-sm p-2.5 rounded-lg border border-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-            />
-          </div>
-        )}
-
-        {/* Input Bar */}
-        <div className="flex items-end gap-2">
-          <button
-            type="button"
-            onClick={() => setShowCodeInput(!showCodeInput)}
-            className={`flex items-center gap-1.5 px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all ${
-              showCodeInput || codeSnippet
-                ? "bg-emerald-50 border-emerald-400 text-emerald-800 ring-1 ring-emerald-400"
-                : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
-            }`}
-            title="Attach or paste code"
-          >
-            <Code2 className="w-4 h-4 text-emerald-600" />
-            <span className="hidden sm:inline">
-              {showCodeInput ? "Code Open" : "Paste Code"}
-            </span>
-          </button>
-
-          <div className="flex-1 relative">
-            <textarea
-              ref={textareaRef}
-              rows={1}
               value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder={`Ask a question about ${profile.language} (e.g., "Why does this happen?", "Can you explain this with an analogy?")...`}
-              className="w-full resize-none max-h-32 px-4 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent text-slate-900 placeholder:text-slate-400 bg-slate-50/50"
+              maxLength={MAX_QUESTION}
+              disabled={pending}
+              rows={2}
+              aria-label="Question"
+              placeholder="Ask your mentor…"
+              dir="auto"
+              onChange={(e) => {
+                setInput(e.target.value);
+                setMood("typing", 900);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  void send();
+                }
+              }}
             />
+            <div className="row between">
+              <button className="ghost" aria-expanded={expanded} disabled={pending} onClick={() => setExpanded(!expanded)}>
+                <Code2 size={16} />
+                {expanded ? "Hide code" : code ? "Code attached" : "Paste code"}
+              </button>
+              {pending ? (
+                <button className="quiet" onClick={() => active.current?.abort()} aria-label="Stop response">
+                  <Square size={12} fill="currentColor" /> Stop
+                </button>
+              ) : (
+                <button className="primary" disabled={!hasDraft} onClick={() => send()}>
+                  <Send size={15} /> Send
+                </button>
+              )}
+            </div>
           </div>
-
-          <button
-            type="button"
-            onClick={() => handleSend()}
-            disabled={isLoading || (!input.trim() && !codeSnippet.trim())}
-            className={`p-2.5 rounded-xl font-bold transition-all flex items-center justify-center ${
-              !isLoading && (input.trim() || codeSnippet.trim())
-                ? "bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/25 cursor-pointer transform active:scale-95"
-                : "bg-slate-200 text-slate-400 cursor-not-allowed"
-            }`}
-            title="Send Message"
-          >
-            {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />}
-          </button>
-        </div>
-
-        <div className="flex items-center justify-between mt-2 text-[11px] text-slate-500 px-1">
-          <span>Press <strong>Enter</strong> to send, <strong>Shift + Enter</strong> for newline</span>
-          <span className="hidden sm:inline">Mentor replies with explanations, breakdown & practice tasks</span>
+          <p className="fine">
+            <kbd>Enter</kbd> to send · <kbd>Shift</kbd>+<kbd>Enter</kbd> for a new line · Messages go to Gemini when
+            you send. Leave out secrets.
+          </p>
         </div>
       </div>
     </div>
   );
-}
-
-function getSuggestedPrompts(profile: LearnerProfile): string[] {
-  const lang = profile.language;
-  switch (profile.goal) {
-    case "concept":
-      return [
-        `Explain how loops work in ${lang} using a real-world analogy.`,
-        `What is the difference between variables and constants in ${lang}?`,
-        `How do functions take arguments and return values?`,
-      ];
-    case "debug":
-      return [
-        `I'm getting an unexpected error in my code. Can you help me find it?`,
-        `Why does my loop run infinitely or crash?`,
-        `What is the best way to trace errors in ${lang}?`,
-      ];
-    case "project":
-      return [
-        `I want to build a small beginner project in ${lang}. Where should I start?`,
-        `How should I structure the files and functions for my project?`,
-        `Can we break down the requirements into small steps?`,
-      ];
-    case "interview":
-      return [
-        `Give me a common ${profile.skillLevel} coding problem in ${lang} with hints first.`,
-        `Explain how to calculate time complexity (Big-O) simply.`,
-        `What are the most important data structures in ${lang}?`,
-      ];
-    default:
-      return [
-        `Can you guide me through a core concept in ${lang}?`,
-        `What are the best practices for writing clean code in ${lang}?`,
-      ];
-  }
 }
