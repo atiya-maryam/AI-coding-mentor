@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { animate } from "motion/react";
 import {
@@ -28,7 +27,6 @@ import { supabaseConfig } from "@/lib/supabase/config";
 import { useProfile } from "@/lib/profile";
 import NamePrompt from "./NamePrompt";
 
-const Mascot = dynamic(() => import("./Mascot"), { ssr: false, loading: () => <div style={{ width: 96 }} /> });
 
 const reduced = () => typeof window !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -206,7 +204,6 @@ export default function Dashboard() {
       </svg>
       <section className="panel welcome-card rise">
         <div className="welcome-main">
-          <Mascot size={96} greet />
           <div>
             <p className="eyebrow">Dashboard</p>
             <h1>

@@ -4500,3 +4500,109 @@ a.primary:hover {
     display: none;
   }
 }
+
+/* =========================================================
+   Pip companion: floats over free space, never blocks clicks
+   ========================================================= */
+.companion {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 35; /* below the mobile drawer (40/50) and menus (60) */
+  width: 128px;
+  height: 128px;
+  pointer-events: none;
+  will-change: transform;
+  touch-action: none;
+  cursor: grab;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  filter: drop-shadow(0 14px 18px rgb(60 40 20 / 0.22));
+}
+:root[data-theme="dark"] .companion {
+  filter: drop-shadow(0 14px 18px rgb(0 0 0 / 0.5));
+}
+.companion[data-ready="true"] {
+  opacity: 1;
+}
+.companion[data-dragging="true"] {
+  cursor: grabbing;
+}
+.companion-body {
+  display: block;
+  width: 128px;
+  height: 128px;
+  transform-origin: 0 0;
+}
+.companion .mascot {
+  pointer-events: none;
+}
+.pip-tools {
+  position: absolute;
+  top: -30px;
+  right: 0;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity var(--t-fast),
+    transform var(--t-fast);
+}
+.companion[data-settled="true"]:hover .pip-tools,
+.companion:focus-within .pip-tools {
+  opacity: 1;
+  transform: none;
+}
+.companion[data-settled="false"] .pip-tools {
+  visibility: hidden;
+}
+.companion:focus-within .pip-tools {
+  visibility: visible;
+}
+.pip-tools button {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  color: var(--ink-2);
+  background: var(--surface-solid);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow);
+}
+.pip-tools button:hover {
+  color: var(--violet-ink);
+  border-color: var(--violet-2);
+}
+.companion-mini {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 35;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--violet-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--violet) 30%, transparent);
+  transition: box-shadow var(--t-fast);
+}
+.companion-mini:hover {
+  box-shadow: inset 0 0 0 2px var(--violet);
+}
+.pip-dock {
+  flex: 1;
+  min-height: 0;
+}
+.pip-dock-top {
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+}
+.shell-top .brand.small + .pip-dock-top {
+  flex-shrink: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .companion {
+    transition: none;
+  }
+}

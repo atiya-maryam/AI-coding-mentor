@@ -28,6 +28,10 @@ import { supabaseConfig } from "@/lib/supabase/config";
 import ThemeToggle from "./ThemeToggle";
 import Avatar from "./Avatar";
 import NamePrompt from "./NamePrompt";
+import dynamic from "next/dynamic";
+
+// Browser-only: the companion measures the page and renders WebGL.
+const Companion = dynamic(() => import("./Companion"), { ssr: false });
 
 export { ThemeToggle };
 
@@ -247,6 +251,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </span>
           AI Coding Mentor
         </Link>
+        <span className="pip-dock-top" data-pip-dock aria-hidden="true" />
         <ThemeToggle />
       </header>
       {open && <div className="scrim" onClick={() => setOpen(false)} aria-hidden="true" />}
@@ -273,6 +278,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         <Suspense fallback={<Nav {...navProps} practice={false} />}>
           <NavWithParams {...navProps} />
         </Suspense>
+        {/* Empty space Pip can rest in when the page has no free room. */}
+        <div className="pip-dock" data-pip-dock aria-hidden="true" />
         <div className="side-foot">
           <div className="theme-row">
             <span className="label muted">Appearance</span>
@@ -282,6 +289,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
       <main className="shell-main">{children}</main>
+      <Companion />
     </div>
   );
 }

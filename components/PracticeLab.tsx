@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import dynamic from "next/dynamic";
 import CodeMirror from "@uiw/react-codemirror";
 import { javascript } from "@codemirror/lang-javascript";
 import { oneDark } from "@codemirror/theme-one-dark";
@@ -21,7 +20,6 @@ import { exercises, type Exercise, type RunReport } from "@/lib/exercises";
 import { setMood } from "@/lib/mascot";
 import FailureHint from "./FailureHint";
 
-const Mascot = dynamic(() => import("./Mascot"), { ssr: false, loading: () => <div style={{ width: 64 }} /> });
 
 type Props = {
   completed: string[];
@@ -304,9 +302,6 @@ function Challenge({ exercise, code, onChange, onPass, onReport, onNext, initial
             aria-label="Your JavaScript"
             basicSetup={{ foldGutter: false, autocompletion: false, highlightActiveLineGutter: false }}
           />
-          <div className="editor-pip" aria-hidden="true">
-            <Mascot size={128} />
-          </div>
         </div>
         <div className="runbar">
           <h3 aria-live="polite">
