@@ -77,13 +77,13 @@ test("no key shows a helpful error and keeps the unsent draft", async ({ page })
   await expect(field).toHaveValue("Explain a loop");
   await page.getByText("Open practice lab").click();
   await expect(page.getByText("Run tests")).toBeVisible();
-  await page.getByRole("button", { name: "Mentor", exact: true }).click();
+  await page.getByRole("link", { name: "AI Mentor", exact: true }).click();
   await expect(field).toHaveValue("Explain a loop");
 });
 
 test("real browser worker reports failures, solves cases and persists completion", async ({ page }) => {
   await home(page);
-  await page.getByRole("button", { name: "Practice lab" }).click();
+  await page.getByRole("link", { name: "Practice lab" }).click();
   await page.getByText("Run tests").click();
   await expect(page.getByText("0 / 4 passed")).toBeVisible();
   await expect(page.getByLabel("Failed")).toHaveCount(4);
@@ -105,7 +105,9 @@ test("mobile workspace and loop recovery", async ({ page }) => {
   await home(page);
   await checkWidth(page);
   await capture(page, "mobile");
-  await page.getByRole("button", { name: "Practice lab" }).click();
+  // Navigation lives in the hamburger drawer on small screens.
+  await page.getByRole("button", { name: "Open menu" }).click();
+  await page.getByRole("link", { name: "Practice lab" }).click();
   await replaceCode(page, "function isEven(n) { while(true){} }");
   await page.getByText("Run tests").click();
   await expect(page.getByRole("main").getByRole("alert")).toContainText("Time limit");
@@ -123,7 +125,7 @@ test("lab shares one failed case for a hint only after the learner clicks", asyn
     await route.fulfill({ json: { reply: "Think about the remainder." } });
   });
   await home(page);
-  await page.getByRole("button", { name: "Practice lab" }).click();
+  await page.getByRole("link", { name: "Practice lab" }).click();
   await page.getByText("Run tests").click();
   const ask = page.getByRole("button", { name: "Ask for an AI hint" });
   await expect(ask).toBeVisible();

@@ -1,9 +1,8 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import dynamic from "next/dynamic";
-import Link from "next/link";
-import { Braces, CodeXml, LayoutDashboard, MessageSquareText, Trophy } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   type ChatMessage,
   type LearnerProfile,
@@ -12,9 +11,9 @@ import {
 } from "@/lib/types";
 import { exercises, type Exercise, type RunReport } from "@/lib/exercises";
 import { attemptFromReport } from "@/lib/attempts";
-import { KEYS, type ChatSummary } from "@/lib/learning";
-import ThemeToggle from "./ThemeToggle";
+import { KEYS, TAB_SESSION, type ChatSummary } from "@/lib/learning";
 import { useLearner } from "@/lib/use-learning";
+import { setShell } from "@/lib/shell-store";
 import LearnerSetup from "./LearnerSetup";
 
 const ChatInterface = dynamic(() => import("./ChatInterface"));
@@ -26,25 +25,37 @@ const PracticeLab = dynamic(() => import("./PracticeLab"), {
   ),
 });
 
-const SESSION = "mentor.tab.v1";
+const SESSION = TAB_SESSION;
 const PROGRESS = KEYS.completed;
 
 export default function Workspace() {
-  const [tab, setTab] = useState<"mentor" | "practice">("mentor");
+  // Sidebar links change ?tab on this same route, so the workspace (and every draft) stays mounted.
+  const params = useSearchParams();
+  const router = useRouter();
+  const tab: "mentor" | "practice" = params.get("tab") === "practice" || params.has("lab") ? "practice" : "mentor";
+  const [labStart] = useState(() => {
+    const lab = params.get("lab");
+    return lab && exercises.some((e) => e.id === lab) ? lab : undefined;
+  });
+  const [chatToOpen] = useState(() => params.get("chat"));
+  // Mount the lab the first time it is shown, then keep it mounted.
+  const [labOpened, setLabOpened] = useState(tab === "practice");
+  const [seenTab, setSeenTab] = useState(tab);
+  if (seenTab !== tab) {
+    setSeenTab(tab);
+    if (tab === "practice") setLabOpened(true);
+  }
   const [session, setSession] = useState<Session | null>(null);
   const [editing, setEditing] = useState(false);
   const [completed, setCompleted] = useState<string[]>([]);
   const [storageError, setStorageError] = useState(false);
   const [syncError, setSyncError] = useState(false);
   const [ready, setReady] = useState(false);
-  const [labOpened, setLabOpened] = useState(false);
-  const [labStart, setLabStart] = useState<string>();
   const [defaults, setDefaults] = useState<Partial<LearnerProfile>>();
   const [history, setHistory] = useState<ChatSummary[] | null>(null);
   const [chatId, setChatId] = useState<string | null>(null);
   const learner = useLearner();
   const account = learner?.store.kind === "account";
-  const header = useRef<HTMLElement>(null);
   const [aiReady, setAiReady] = useState<boolean | null>(null);
 
   useEffect(() => {
@@ -58,17 +69,11 @@ export default function Workspace() {
     };
   }, []);
 
-  // The header wraps onto more rows on small screens. Publish its real height so the
-  // chat panel sizes itself below it instead of sliding underneath.
+  // Show the lab score next to Practice Lab in the sidebar.
   useEffect(() => {
-    const el = header.current;
-    if (!el) return;
-    const set = () => document.documentElement.style.setProperty("--nav-h", `${el.offsetHeight}px`);
-    set();
-    const ro = new ResizeObserver(set);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
+    setShell({ solved: ready ? `${completed.length} / ${exercises.length} solved` : null });
+  }, [completed, ready]);
+  useEffect(() => () => setShell({ solved: null }), []);
 
   useEffect(() => {
     // Do not use browser storage while rendering server HTML.
@@ -81,15 +86,6 @@ export default function Workspace() {
           setCompleted(exercises.map((e) => e.id).filter((id) => ids.includes(id)));
       } catch {
         setStorageError(true);
-      }
-      // Deep links from the dashboard: /?lab=<exercise id> or /?tab=mentor
-      const params = new URLSearchParams(window.location.search);
-      const lab = params.get("lab");
-      const known = lab && exercises.some((e) => e.id === lab);
-      if (known || params.get("tab") === "practice") {
-        if (known && lab) setLabStart(lab);
-        setLabOpened(true);
-        setTab("practice");
       }
       setReady(true);
     };
@@ -115,7 +111,15 @@ export default function Workspace() {
         const local = exercises.map((e) => e.id).filter((id) => completed.includes(id));
         for (const id of local) if (!remote.has(id)) await store.markSolved(id, new Date().toISOString());
         setCompleted(exercises.map((e) => e.id).filter((id) => remote.has(id) || local.includes(id)));
-        if (!sessionStorage.getItem(SESSION)) {
+        if (chatToOpen) {
+          // Opened from Chat History.
+          const saved = await store.openChat(chatToOpen);
+          if (live && saved) {
+            setSession(saved);
+            sessionStorage.setItem(SESSION, JSON.stringify(saved));
+          }
+          router.replace("/mentor", { scroll: false });
+        } else if (!sessionStorage.getItem(SESSION)) {
           const saved = await store.loadChat();
           if (live && saved) setSession(saved);
         }
@@ -215,94 +219,64 @@ export default function Workspace() {
   }
 
   function openLab() {
-    setLabOpened(true);
-    setTab("practice");
+    router.push("/mentor?tab=practice", { scroll: false });
   }
 
   return (
-    <>
-      <header className="topbar" ref={header}>
-        <div className="wrap nav">
-          <Link className="brand" href="/" aria-label="AI Coding Mentor home">
-            <span className="logomark">
-              <CodeXml size={21} strokeWidth={2.4} />
-            </span>
-            <span className="brand-text">AI Coding Mentor</span>
-          </Link>
-          <nav aria-label="Workspace">
-            <button aria-pressed={tab === "mentor"} onClick={() => setTab("mentor")}>
-              <MessageSquareText size={17} /> Mentor
-            </button>
-            <button aria-pressed={tab === "practice"} onClick={openLab}>
-              <Braces size={17} /> Practice lab
-            </button>
-          </nav>
-          <div className="top-actions">
-            <div className="score">
-              <Trophy size={15} /> {completed.length} / {exercises.length} solved
-            </div>
-            <Link className="quiet" href="/dashboard" aria-label="Dashboard">
-              <LayoutDashboard size={15} /> <span className="label">Dashboard</span>
-            </Link>
-            <ThemeToggle />
-          </div>
+    <div className="ws">
+      {storageError && (
+        <p role="status" className="notice">
+          Browser storage is unavailable. Changes may be lost on refresh.
+        </p>
+      )}
+      {syncError && (
+        <p role="status" className="notice">
+          Some progress could not be saved to your account. It is still kept in this browser.
+        </p>
+      )}
+      {!ready ? (
+        <div className="loading" role="status">
+          Opening your workspace…
         </div>
-      </header>
-      <main className="wrap">
-        {storageError && (
-          <p role="status" className="notice">
-            Browser storage is unavailable. Changes may be lost on refresh.
-          </p>
-        )}
-        {syncError && (
-          <p role="status" className="notice">
-            Some progress could not be saved to your account. It is still kept in this browser.
-          </p>
-        )}
-        {!ready ? (
-          <div className="loading" role="status">
-            Opening your workspace…
-          </div>
-        ) : (
-          <>
-            <section hidden={tab !== "mentor"} aria-label="Mentor">
-              {session && !editing ? (
-                <ChatInterface
-                  session={session}
-                  onSave={save}
-                  onEdit={() => setEditing(true)}
-                  openLab={openLab}
-                  historyNote={account ? "Saved to your account" : "Tab session"}
-                  history={account ? (history ?? []) : null}
-                  currentId={chatId}
-                  onOpenChat={openChat}
-                  onNewChat={account ? newChat : undefined}
-                  aiReady={aiReady}
-                />
-              ) : (
-                <LearnerSetup
-                  initialProfile={session?.profile}
-                  defaults={defaults}
-                  onStart={start}
-                  openLab={openLab}
-                  onCancel={session ? () => setEditing(false) : undefined}
-                />
-              )}
-            </section>
-            {labOpened && (
-              <section hidden={tab !== "practice"} aria-label="Practice lab">
-                <PracticeLab
-                  completed={completed}
-                  onSolved={record}
-                  onAttempt={attempt}
-                  initialId={labStart}
-                  preferUrdu={session?.profile.explainIn === "roman-urdu"}
-                />
-              </section>
+      ) : (
+        <>
+          <section hidden={tab !== "mentor"} aria-label="Mentor">
+            {session && !editing ? (
+              <ChatInterface
+                session={session}
+                onSave={save}
+                onEdit={() => setEditing(true)}
+                openLab={openLab}
+                historyNote={account ? "Saved to your account" : "Tab session"}
+                history={account ? (history ?? []) : null}
+                currentId={chatId}
+                onOpenChat={openChat}
+                onNewChat={account ? newChat : undefined}
+                aiReady={aiReady}
+              />
+            ) : (
+              <LearnerSetup
+                initialProfile={session?.profile}
+                defaults={defaults}
+                onStart={start}
+                openLab={openLab}
+                onCancel={session ? () => setEditing(false) : undefined}
+              />
             )}
-          </>
-        )}
-      </main>
-    </>
+          </section>
+          {labOpened && (
+            <section hidden={tab !== "practice"} aria-label="Practice lab">
+              <PracticeLab
+                completed={completed}
+                onSolved={record}
+                onAttempt={attempt}
+                initialId={labStart}
+                preferUrdu={session?.profile.explainIn === "roman-urdu"}
+              />
+            </section>
+          )}
+        </>
+      )}
+    </div>
   );
 }

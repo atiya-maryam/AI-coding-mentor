@@ -1,41 +1,198 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { motion, useReducedMotion } from "motion/react";
 import {
+  BarChart3,
   Braces,
   ChevronsLeft,
+  ChevronsUpDown,
   CodeXml,
+  DoorOpen,
+  History,
   LayoutDashboard,
   LogIn,
   LogOut,
   Menu,
   MessageSquareText,
+  PenLine,
   Settings,
-  UserRound,
   X,
 } from "lucide-react";
-import { signOut, useLearner } from "@/lib/use-learning";
-import ThemeToggle from "./ThemeToggle";
+import { setGuestCookie, signOut, useLearner } from "@/lib/use-learning";
+import { useProfile } from "@/lib/profile";
+import { useShell } from "@/lib/shell-store";
 import { supabaseConfig } from "@/lib/supabase/config";
+import ThemeToggle from "./ThemeToggle";
+import Avatar from "./Avatar";
+import NamePrompt from "./NamePrompt";
 
 export { ThemeToggle };
 
-type Page = "dashboard" | "settings";
-const links = [
+type NavId = "dashboard" | "mentor" | "practice" | "progress" | "history" | "settings";
+const links: { href: string; label: string; icon: typeof Braces; id: NavId }[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, id: "dashboard" },
-  { href: "/mentor", label: "Mentor", icon: MessageSquareText, id: "mentor" },
-  { href: "/mentor?tab=practice", label: "Practice lab", icon: Braces, id: "practice" },
+  { href: "/mentor", label: "AI Mentor", icon: MessageSquareText, id: "mentor" },
+  { href: "/mentor?tab=practice", label: "Practice Lab", icon: Braces, id: "practice" },
+  { href: "/progress", label: "Learning Progress", icon: BarChart3, id: "progress" },
+  { href: "/history", label: "Chat History", icon: History, id: "history" },
   { href: "/settings", label: "Settings", icon: Settings, id: "settings" },
-] as const;
+];
 const COLLAPSE = "mentor.sidebar.v1";
 
-export default function AppShell({ page, children }: { page: Page; children: React.ReactNode }) {
+function Nav({ practice, collapsed, onNavigate }: { practice: boolean; collapsed: boolean; onNavigate: () => void }) {
+  const pathname = usePathname();
+  const reduce = useReducedMotion();
+  const { solved } = useShell();
+  const active: NavId | undefined = pathname.startsWith("/mentor")
+    ? practice
+      ? "practice"
+      : "mentor"
+    : links.find((l) => l.href === pathname)?.id;
+  return (
+    <nav className="side-nav" aria-label="Sections">
+      {links.map(({ href, label, icon: Icon, id }) => {
+        const on = id === active;
+        return (
+          <Link
+            key={id}
+            href={href}
+            aria-label={label}
+            title={collapsed ? label : undefined}
+            aria-current={on ? "page" : undefined}
+            // Switching between mentor and lab keeps the workspace mounted, so keep the scroll too.
+            scroll={!(id === "mentor" || id === "practice") || !pathname.startsWith("/mentor")}
+            onClick={onNavigate}
+          >
+            {on && (
+              <motion.span
+                layoutId="nav-pill"
+                className="nav-pill"
+                transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 40 }}
+              />
+            )}
+            <Icon size={18} />
+            <span className="label">{label}</span>
+            {id === "practice" && solved && <span className="nav-meta label">{solved}</span>}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+function NavWithParams(props: { collapsed: boolean; onNavigate: () => void }) {
+  const params = useSearchParams();
+  return <Nav {...props} practice={params.get("tab") === "practice" || params.has("lab")} />;
+}
+
+function Profile() {
+  const learner = useLearner();
+  const { name, ready } = useProfile();
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const account = learner?.store.kind === "account";
+  const sub = !learner ? "" : account ? (learner.email ?? "Signed in") : "Saved in this browser";
+
+  useEffect(() => {
+    if (!open) return;
+    const down = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    const key = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", down);
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("mousedown", down);
+      document.removeEventListener("keydown", key);
+    };
+  }, [open]);
+
+  async function leave() {
+    await signOut();
+    router.replace("/login");
+    router.refresh();
+  }
+  function exitGuest() {
+    setGuestCookie(false);
+    setOpen(false);
+    router.push("/");
+  }
+
+  return (
+    <div className="profile" ref={box}>
+      {open && (
+        <div className="profile-menu" role="dialog" aria-label="Profile menu">
+          <div className="profile-card">
+            <Avatar name={name} size={40} />
+            <span>
+              <strong>{name || "Add your name"}</strong>
+              <span className="muted">{sub}</span>
+            </span>
+          </div>
+          {!name || editing ? (
+            <NamePrompt key={name} label={name ? "Change your name" : "What should Pip call you?"} autoFocus />
+          ) : (
+            <button className="menu-item" onClick={() => setEditing(true)}>
+              <PenLine size={16} /> Edit name
+            </button>
+          )}
+          <Link className="menu-item" href="/settings" onClick={() => setOpen(false)}>
+            <Settings size={16} /> Profile settings
+          </Link>
+          {account ? (
+            <button className="menu-item" onClick={leave}>
+              <LogOut size={16} /> Sign out
+            </button>
+          ) : (
+            <>
+              {supabaseConfig() && (
+                <Link className="menu-item" href="/login" onClick={() => setOpen(false)}>
+                  <LogIn size={16} /> Sign in to sync
+                </Link>
+              )}
+              <button className="menu-item" onClick={exitGuest}>
+                <DoorOpen size={16} /> Exit guest mode
+              </button>
+            </>
+          )}
+        </div>
+      )}
+      <button
+        className="profile-btn"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-label={`Profile menu for ${name || "you"}`}
+        title={name || undefined}
+        onClick={() => {
+          setOpen(!open);
+          setEditing(false);
+        }}
+      >
+        <Avatar name={name} />
+        <span className="who-text label">
+          {!ready ? (
+            <span className="skeleton line" />
+          ) : (
+            <>
+              <strong>{name || "Add your name"}</strong>
+              <span className="muted">{sub}</span>
+            </>
+          )}
+        </span>
+        <ChevronsUpDown size={15} className="label chev" />
+      </button>
+    </div>
+  );
+}
+
+export default function AppShell({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
-  const learner = useLearner();
-  const router = useRouter();
+  const top = useRef<HTMLElement>(null);
+  const close = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     // Restore the desktop preference after hydration.
@@ -44,10 +201,28 @@ export default function AppShell({ page, children }: { page: Page; children: Rea
   }, []);
   useEffect(() => {
     if (!open) return;
-    const close = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    window.addEventListener("keydown", close);
-    return () => window.removeEventListener("keydown", close);
+    // The drawer is visibility:hidden until the open class applies; focus after it is visible.
+    const focus = setTimeout(() => close.current?.focus(), 60);
+    const key = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", key);
+    return () => {
+      clearTimeout(focus);
+      window.removeEventListener("keydown", key);
+    };
   }, [open]);
+  // The mobile top bar height lets full-height pages (the chat) size themselves below it.
+  useEffect(() => {
+    const el = top.current;
+    if (!el) return;
+    const set = () => document.documentElement.style.setProperty("--nav-h", `${el.offsetHeight}px`);
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      document.documentElement.style.removeProperty("--nav-h");
+    };
+  }, []);
 
   function toggle() {
     const next = !collapsed;
@@ -58,20 +233,15 @@ export default function AppShell({ page, children }: { page: Page; children: Rea
       // Optional preference.
     }
   }
-
-  async function leave() {
-    await signOut();
-    router.replace("/login");
-    router.refresh();
-  }
+  const navProps = { collapsed, onNavigate: () => setOpen(false) };
 
   return (
     <div className="shell" data-collapsed={collapsed}>
-      <header className="shell-top">
+      <header className="shell-top" ref={top}>
         <button className="icon-button" aria-label="Open menu" aria-expanded={open} onClick={() => setOpen(true)}>
           <Menu size={19} />
         </button>
-        <Link href="/dashboard" className="brand small">
+        <Link href="/" className="brand small">
           <span className="logomark">
             <CodeXml size={18} strokeWidth={2.4} />
           </span>
@@ -82,7 +252,7 @@ export default function AppShell({ page, children }: { page: Page; children: Rea
       {open && <div className="scrim" onClick={() => setOpen(false)} aria-hidden="true" />}
       <aside className={`sidebar ${open ? "open" : ""}`} aria-label="Main">
         <div className="side-head">
-          <Link href="/dashboard" className="brand small" aria-label="AI Coding Mentor">
+          <Link href="/" className="brand small" aria-label="AI Coding Mentor">
             <span className="logomark">
               <CodeXml size={18} strokeWidth={2.4} />
             </span>
@@ -96,59 +266,19 @@ export default function AppShell({ page, children }: { page: Page; children: Rea
           >
             <ChevronsLeft size={16} />
           </button>
-          <button className="icon-button close" aria-label="Close menu" onClick={() => setOpen(false)}>
+          <button ref={close} className="icon-button close" aria-label="Close menu" onClick={() => setOpen(false)}>
             <X size={18} />
           </button>
         </div>
-        <nav className="side-nav" aria-label="Sections">
-          {links.map(({ href, label, icon: Icon, id }) => (
-            <Link
-              key={id}
-              href={href}
-              aria-label={label}
-              title={collapsed ? label : undefined}
-              aria-current={id === page ? "page" : undefined}
-              onClick={() => setOpen(false)}
-            >
-              <Icon size={18} /> <span className="label">{label}</span>
-            </Link>
-          ))}
-        </nav>
+        <Suspense fallback={<Nav {...navProps} practice={false} />}>
+          <NavWithParams {...navProps} />
+        </Suspense>
         <div className="side-foot">
-          <div className="who">
-            <span className="avatar small">
-              <UserRound size={15} />
-            </span>
-            <span className="who-text label">
-              {learner === null ? (
-                <span className="skeleton line" />
-              ) : learner.email ? (
-                <>
-                  <strong>Signed in</strong>
-                  <span className="muted">{learner.email}</span>
-                </>
-              ) : (
-                <>
-                  <strong>Guest</strong>
-                  <span className="muted">Saved in this browser</span>
-                </>
-              )}
-            </span>
-          </div>
-          <div className="row between">
-            {learner?.email ? (
-              <button className="quiet" onClick={leave} aria-label="Sign out">
-                <LogOut size={15} /> <span className="label">Sign out</span>
-              </button>
-            ) : supabaseConfig() ? (
-              <Link className="quiet" href="/login" aria-label="Sign in">
-                <LogIn size={15} /> <span className="label">Sign in</span>
-              </Link>
-            ) : (
-              <span />
-            )}
+          <div className="theme-row">
+            <span className="label muted">Appearance</span>
             <ThemeToggle />
           </div>
+          <Profile />
         </div>
       </aside>
       <main className="shell-main">{children}</main>
