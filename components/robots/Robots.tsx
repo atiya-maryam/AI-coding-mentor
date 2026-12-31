@@ -315,26 +315,26 @@ export function Pip({ mood = "idle", track = true }: { mood?: string; track?: bo
     r.position.y = damp(r.position.y, -0.1 + lift * motion, 12, dt);
 
     const h = head.current!;
-    h.rotation.y = damp(h.rotation.y, ax * 0.5 + (think ? 0.25 : 0), 5, dt);
+    h.rotation.y = damp(h.rotation.y, ax * 0.6 + (think ? 0.25 : 0), 12, dt);
     h.rotation.x = damp(
       h.rotation.x,
       -ay * 0.3 + (typing ? 0.32 : 0) + (think ? -0.28 : 0) + (idle ? Math.abs(beat) * 0.06 * motion : 0),
-      6,
+      11,
       dt,
     );
     h.rotation.z = damp(
       h.rotation.z,
       (idle ? Math.sin(t * PI * 1.6) * 0.08 * motion : 0) + (think ? 0.22 : 0) + (curious ? -0.32 : 0),
-      6,
+      11,
       dt,
     );
 
     const e = eyes.current!;
     const sy = blink * (party ? 0.38 : think ? 0.62 : curious ? 1.25 : 1);
-    e.scale.y = damp(e.scale.y, sy, blink < 0.9 ? 40 : 10, dt);
-    e.scale.x = damp(e.scale.x, curious ? 1.15 : 1, 8, dt);
-    e.position.x = damp(e.position.x, ax * 0.05, 8, dt);
-    e.position.y = damp(e.position.y, 0.05 + (think ? 0.06 : typing ? -0.04 : 0) + ay * 0.03, 8, dt);
+    e.scale.y = damp(e.scale.y, sy, blink < 0.9 ? 40 : 16, dt);
+    e.scale.x = damp(e.scale.x, curious ? 1.15 : 1, 14, dt);
+    e.position.x = damp(e.position.x, ax * 0.07, 16, dt);
+    e.position.y = damp(e.position.y, 0.05 + (think ? 0.06 : typing ? -0.04 : 0) + ay * 0.04, 16, dt);
 
     const R = armR.current!;
     const L = armL.current!;
@@ -348,10 +348,10 @@ export function Pip({ mood = "idle", track = true }: { mood?: string; track?: bo
     if (think) [rz, rx] = [-1.85, -0.9];
     if (curious) lz = 0.7;
     if (party) [rz, lz] = [-2.7 + Math.sin(t * 12) * 0.15, 2.7 - Math.sin(t * 12) * 0.15];
-    R.rotation.z = damp(R.rotation.z, rz, typing ? 18 : 7, dt);
-    R.rotation.x = damp(R.rotation.x, rx, typing ? 18 : 7, dt);
-    L.rotation.z = damp(L.rotation.z, lz, typing ? 18 : 7, dt);
-    L.rotation.x = damp(L.rotation.x, lx, typing ? 18 : 7, dt);
+    R.rotation.z = damp(R.rotation.z, rz, typing ? 20 : 12, dt);
+    R.rotation.x = damp(R.rotation.x, rx, typing ? 20 : 12, dt);
+    L.rotation.z = damp(L.rotation.z, lz, typing ? 20 : 12, dt);
+    L.rotation.x = damp(L.rotation.x, lx, typing ? 20 : 12, dt);
     if (led.current) led.current.emissiveIntensity = think ? 1.2 + Math.sin(t * 8) * 1 : 1.5 + Math.max(0, beat) * 1.5;
   });
 
