@@ -2,17 +2,16 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { ChevronDown, LogIn, LogOut, Monitor, Moon, Save, Sun, Trash2 } from "lucide-react";
 import { KEYS, settingsSchema, type Settings, type Theme } from "@/lib/learning";
 import { applyTheme, storedTheme } from "@/lib/theme";
+import { setCompanionMode, useCompanionMode } from "@/lib/companion";
 import { loadProfile } from "@/lib/profile";
 import { cleanName } from "@/lib/names";
 import { setGuestCookie, signOut, useLearner } from "@/lib/use-learning";
 import { supabaseConfig } from "@/lib/supabase/config";
 
-const Mascot = dynamic(() => import("./Mascot"), { ssr: false, loading: () => <div style={{ width: 72 }} /> });
 const languages = ["JavaScript", "Python", "TypeScript", "C++", "Java", "Go", "Rust", "HTML/CSS", "SQL"];
 const themes: { id: Theme; label: string; icon: typeof Sun }[] = [
   { id: "light", label: "Light", icon: Sun },
@@ -23,6 +22,7 @@ const themes: { id: Theme; label: string; icon: typeof Sun }[] = [
 export default function SettingsForm() {
   const learner = useLearner();
   const router = useRouter();
+  const companion = useCompanionMode();
   const [settings, setSettings] = useState<Settings | null>(null);
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -96,7 +96,6 @@ export default function SettingsForm() {
   return (
     <div className="settings">
       <div className="settings-head rise">
-        <Mascot size={72} track={false} />
         <div>
           <p className="eyebrow">Settings</p>
           <h1>Profile and preferences</h1>
@@ -171,6 +170,23 @@ export default function SettingsForm() {
               </button>
             ))}
           </div>
+        </fieldset>
+        <fieldset>
+          <legend>Companion</legend>
+          <div className="segments">
+            {(
+              [
+                ["on", "Follows my work"],
+                ["min", "Minimized"],
+                ["off", "Hidden"],
+              ] as const
+            ).map(([id, label]) => (
+              <button key={id} type="button" aria-pressed={companion === id} onClick={() => setCompanionMode(id)}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <p className="field-help">Saved right away on this device. You can also drag, minimize or hide Pip directly.</p>
         </fieldset>
         <fieldset>
           <legend>Theme</legend>

@@ -296,7 +296,6 @@ export default function ChatInterface({
           {!messages.length && !live && (
             <div className="welcome">
               <div className="welcome-pip">
-                <Mascot size={150} />
                 <div className="pip-bubble" dir="auto">
                   <b>Pip</b>
                   <p>{greeting}</p>
@@ -396,7 +395,10 @@ export default function ChatInterface({
               aria-label="Question"
               placeholder="Ask your mentor…"
               dir="auto"
-              onChange={(e) => setInput(e.target.value)}
+              onChange={(e) => {
+                setInput(e.target.value);
+                setMood("typing", 900);
+              }}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                   e.preventDefault();

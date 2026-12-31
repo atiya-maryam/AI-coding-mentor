@@ -1,13 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import dynamic from "next/dynamic";
 import { ArrowRight, BookOpen, BriefcaseBusiness, Bug, ChevronDown, Layers3, Sparkles } from "lucide-react";
 import { type LearnerProfile, profileSchema } from "@/lib/types";
 import { saveDisplayName, useProfile } from "@/lib/profile";
 import { cleanName } from "@/lib/names";
 
-const Mascot = dynamic(() => import("./Mascot"), { ssr: false, loading: () => <div style={{ width: 230, height: 230 }} /> });
 
 const languages = ["Python", "JavaScript", "TypeScript", "C++", "Java", "Go", "Rust", "HTML/CSS", "SQL"];
 const cards = [
@@ -90,7 +88,6 @@ function SetupForm({ initialProfile, defaults, onStart, openLab, onCancel }: Pro
           explanations. You can change this at any time.
         </p>
         <div className="pip-intro rise rise-3">
-          <Mascot size={230} greet />
           <div className="pip-bubble">
             <b>Hi, I’m Pip.</b>
             <p>I give one hint at a time and show the full solution only when you ask. Paste code any time.</p>
