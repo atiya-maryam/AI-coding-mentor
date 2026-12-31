@@ -14,7 +14,7 @@ export function safeNext(value: string | null | undefined): string {
   }
 }
 
-export const PROTECTED = ["/dashboard", "/settings"];
+export const PROTECTED = ["/dashboard", "/settings", "/progress", "/history"];
 
 export function isProtected(pathname: string) {
   return PROTECTED.some((path) => pathname === path || pathname.startsWith(path + "/"));

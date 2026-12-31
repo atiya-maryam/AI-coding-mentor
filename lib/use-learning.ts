@@ -27,8 +27,17 @@ export function learner() {
   return pending;
 }
 
+const resets = new Set<() => void>();
+
+/** Runs when the learner changes (sign in, sign out), so cached data is not shared. */
+export function onLearnerReset(fn: () => void) {
+  resets.add(fn);
+  return () => void resets.delete(fn);
+}
+
 export function resetLearner() {
   pending = null;
+  resets.forEach((fn) => fn());
 }
 
 export function useLearner() {

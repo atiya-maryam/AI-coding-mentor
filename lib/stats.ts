@@ -198,3 +198,31 @@ export function achievements(data: Snapshot, exercises: Exercise[]): Achievement
     { id: "all-clear", title: "All clear", detail: "Solve every lab exercise", earned: all },
   ];
 }
+
+export type ExerciseRow = {
+  exercise: Exercise;
+  attempts: number;
+  passes: number;
+  /** Most cases passed in a single run. */
+  best: number;
+  solvedAt: string | null;
+  lastAt: string | null;
+  status: "solved" | "in-progress" | "not-started";
+};
+
+export function exerciseProgress(data: Pick<Snapshot, "attempts" | "solved">, exercises: Exercise[]): ExerciseRow[] {
+  const solved = new Map(data.solved.map((s) => [s.exerciseId, s.at]));
+  return exercises.map((exercise) => {
+    const runs = data.attempts.filter((a) => a.exerciseId === exercise.id);
+    const isSolved = solved.has(exercise.id);
+    return {
+      exercise,
+      attempts: runs.length,
+      passes: runs.filter((r) => r.passed).length,
+      best: runs.reduce((m, r) => Math.max(m, r.passedCases), 0),
+      solvedAt: solved.get(exercise.id) ?? null,
+      lastAt: runs.at(-1)?.at ?? null,
+      status: isSolved ? "solved" : runs.length ? "in-progress" : "not-started",
+    };
+  });
+}

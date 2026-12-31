@@ -73,7 +73,20 @@ export interface LearningStore {
   /** Keep the current conversation in history and start the next one fresh. */
   newChat(): Promise<void>;
   readonly currentChatId: string | null;
+  /** The name the learner entered. Empty when they have not given one. */
+  getDisplayName(): Promise<string>;
+  setDisplayName(name: string): Promise<void>;
 }
+
+/** sessionStorage key for the current guest conversation in this tab. */
+export const TAB_SESSION = "mentor.tab.v1";
+
+export const goalTitles: Record<string, string> = {
+  concept: "Learn a concept",
+  project: "Build a project",
+  debug: "Debug code",
+  interview: "Interview prep",
+};
 
 export type ChatSummary = { id: string; language: string; goal: string; topic?: string; updatedAt: string };
 
@@ -169,6 +182,17 @@ export class LocalStore implements LearningStore {
   }
   async newChat() {}
   readonly currentChatId = null;
+  private settings(): Settings {
+    const parsed = settingsSchema.safeParse(readJson(this.storage, KEYS.settings) ?? {});
+    return parsed.success ? parsed.data : { ...defaultSettings };
+  }
+  async getDisplayName() {
+    return this.settings().displayName;
+  }
+  // Stored with the guest's other settings in this browser only.
+  async setDisplayName(name: string) {
+    await this.saveSettings({ ...this.settings(), displayName: name });
+  }
 }
 
 // ---------- Account store (Supabase, protected by RLS) ----------
@@ -302,6 +326,18 @@ export class SupabaseStore implements LearningStore {
 
   get currentChatId() {
     return this.sessionId;
+  }
+
+  async getDisplayName() {
+    const row = check(
+      await this.db.from("profiles").select("display_name").eq("id", this.userId).maybeSingle(),
+    ) as Row | null;
+    return typeof row?.display_name === "string" ? row.display_name : "";
+  }
+
+  // Stored in the account's Supabase profile, separate from any guest data.
+  async setDisplayName(name: string) {
+    check(await this.db.from("profiles").upsert({ id: this.userId, display_name: name || null }));
   }
 
   async listChats(): Promise<ChatSummary[]> {
