@@ -1,103 +1,116 @@
 # AI Coding Mentor
 
-A Next.js coding tutor with a JavaScript practice lab. Learners can work through a failing function, see exactly which cases fail, and request a hint before reading the solution.
+<p align="center">
+  <a href="https://ai-coding-mentor-nine.vercel.app"><img alt="Live Demo" src="https://img.shields.io/badge/%E2%96%B6%20Live%20Demo-ai--coding--mentor--nine.vercel.app-ef6a1f?style=for-the-badge&labelColor=1f1c19"></a>
+</p>
 
-## Try a challenge
+<p align="center">
+  <strong><a href="https://ai-coding-mentor-nine.vercel.app">Open the live app →</a></strong><br>
+  No sign-up needed: start as a guest and your progress stays in your browser.
+</p>
 
-Use Node.js 24 LTS with npm. If you downloaded a ZIP, extract it and open a terminal in the folder containing `package.json`. If you already have the repository, switch to the feature branch first.
+A patient AI coding mentor that gives **hints before answers**. Learners fix real bugs in a sandboxed JavaScript lab, chat with a mentor in **English, Urdu or Roman Urdu**, and watch their progress build. **Pip**, an animated 3D robot, follows your work: it sits beside the line you are editing, thinks while the AI replies and celebrates when your tests pass.
+
+![Landing page with Pip, the 3D mentor robot](docs/screenshots/landing.png)
+
+## Features
+
+- **AI mentor (Gemini).** Streaming replies, hint and solution modes, regenerate and stop, conversation memory, code snippets with preserved indentation, and explanations in English, Urdu script or Roman Urdu.
+- **Practice lab.** A CodeMirror editor with a QuickJS sandbox that runs in the browser. Shows every test case, highlights the failing line, includes a console, offline hints in two languages and an optional AI hint for a failed case.
+- **Pip, the context-aware companion.** A real-time 3D robot (React Three Fiber) that moves to where you work. It avoids covering text and controls, never blocks clicks, can be dragged, minimized or hidden, and respects reduced-motion settings.
+- **Personal dashboard.** Streaks, a 12-week activity heatmap, weekly chart, progress rings, achievements, a daily challenge and weak-topic suggestions, all computed from your real activity.
+- **Learning progress and chat history.** Per-exercise runs, best results and recent mistakes, plus your conversations.
+- **Profiles.** Your own name and initials avatar across the app, editable in Settings. Guests are saved in the browser; accounts are saved in Supabase.
+- **Accounts (optional).** Supabase email and password, Google and GitHub sign-in, password recovery and Row Level Security on every table.
+- **Design.** A cream and orange theme with a dark mode, a collapsible sidebar and a fully responsive mobile layout.
+
+| AI mentor | Practice lab |
+| --- | --- |
+| ![AI mentor chat with Pip near the input](docs/screenshots/ai-mentor.png) | ![Practice lab with passing tests](docs/screenshots/practice-lab.png) |
+| **Dashboard** | **Learning progress (dark mode)** |
+| ![Personal dashboard](docs/screenshots/dashboard.png) | ![Learning progress in dark mode](docs/screenshots/progress-dark.png) |
+
+## Technology stack
+
+| Layer | Technology |
+| --- | --- |
+| Framework | [Next.js 16](https://nextjs.org/) App Router, React 19, TypeScript (strict) |
+| Styling and motion | Tailwind CSS, CSS custom properties for themes, [Motion](https://motion.dev/) |
+| 3D | [three.js](https://threejs.org/), [React Three Fiber](https://r3f.docs.pmnd.rs/), [drei](https://drei.docs.pmnd.rs/) |
+| AI | Google Gemini via [`@google/genai`](https://www.npmjs.com/package/@google/genai), server-sent events streaming |
+| Code sandbox | [QuickJS](https://github.com/justjake/quickjs-emscripten) WebAssembly in a Web Worker, [CodeMirror 6](https://codemirror.net/) |
+| Accounts and data | [Supabase](https://supabase.com/) Auth and PostgreSQL with Row Level Security |
+| Validation | [Zod](https://zod.dev/) |
+| Testing | Node test runner, [Playwright](https://playwright.dev/), PGlite for migration and RLS tests |
+| Hosting and CI | [Vercel](https://vercel.com/), GitHub Actions |
+
+## Run it locally
+
+Requires Node.js 24 LTS and npm.
 
 ```sh
+git clone https://github.com/atiya-maryam/AI-coding-mentor.git
+cd AI-coding-mentor
 npm ci
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000) and select **Practice lab**. No API key is needed to run the exercises.
+Open [localhost:3000](http://localhost:3000). The practice lab, dashboard and guest mode work without any keys.
 
-1. Open **Conditions** and click **Run tests**. Compare `isEven(4)` with the expected value.
-2. Choose **Get a hint**. The language button switches the hints between English and Roman Urdu.
-3. Change the comparison to check for a remainder of zero. Run again to see all four cases pass.
-4. Continue to **Loops** and **Strings**. The solved count survives a refresh in the same browser.
+### Enable AI chat
 
-## Enable AI chat
+Copy the template, then add a key from [Google AI Studio](https://aistudio.google.com/apikey):
 
-Copy `.env.example` to `.env.local` in the project root. On Windows PowerShell, run the following command once, before entering a key.
-
-```powershell
-Copy-Item .env.example .env.local -NoClobber
+```sh
+cp .env.example .env.local        # Windows PowerShell: Copy-Item .env.example .env.local -NoClobber
 ```
 
-Set `GEMINI_API_KEY` in the local file to a key from [Google AI Studio](https://aistudio.google.com/). Restart the server. The optional `GEMINI_MODEL` setting defaults to `gemini-3.5-flash-lite`. Keys stay on the server. Keep the local file out of source control.
+Set `GEMINI_API_KEY` in `.env.local` and restart the dev server. `GEMINI_MODEL` is optional and defaults to `gemini-3.5-flash-lite`. The key stays on the server and is never sent to the browser. `.env*` files are git-ignored.
 
-Choose **Mentor**, then a programming language, level, goal and explanation language. The mentor can adapt to the message or respond in English, Urdu or Roman Urdu. **Paste code** preserves indentation. After the first answer, choose **Give me a hint** or **Show solution**.
+On Vercel, add `GEMINI_API_KEY` under **Project → Settings → Environment Variables** and redeploy.
 
-In the lab, **Ask for an AI hint** sends the current function and one failed case or error to Gemini. Running tests and following the two built-in hints do not call Gemini. Review any code for private information before sending it. Provider usage may incur charges.
-
-## Dashboard and guest mode
-
-Open `/dashboard`. Without an account, choose **Continue as guest**. The dashboard shows your streak, weekly activity, skills progress, recently solved exercises, weak topics and a daily challenge. Every number comes from lab runs and mentor questions recorded in this browser; with no activity you see empty states. **Settings** stores a display name, default language, level, explanation language and theme (light, dark or system).
-
-Mentor replies stream as they are written. **Stop** keeps the partial answer, and **Regenerate** replaces the last reply.
-
-## Accounts and sync (optional)
-
-Accounts use Supabase. Without the two values below, the app runs in guest mode only.
+### Enable accounts (optional)
 
 1. Create a project at [supabase.com](https://supabase.com/).
-2. Apply `supabase/migrations/20261225000000_phase2_init.sql`: run `npx supabase link` then `npx supabase db push`, or paste the file into the SQL editor.
-3. In `.env.local`, set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (Project Settings > API). Both are public by design and Row Level Security protects the data. Never add the `service_role` or secret key.
-4. Under Authentication > URL Configuration, set the Site URL (for example `http://localhost:3001`) and add `http://localhost:3001/auth/callback` to the redirect URLs, plus your production equivalent.
-5. For Google and GitHub, enable each provider under Authentication > Providers. Create an OAuth app with each provider using the callback URL that Supabase shows, then paste its client ID and secret into Supabase.
-6. Rebuild or restart the server. `NEXT_PUBLIC_*` values are included at build time.
+2. Apply `supabase/migrations/20261225000000_phase2_init.sql` with `npx supabase db push`, or paste it into the SQL editor.
+3. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in `.env.local`. Both are public by design, and Row Level Security protects the data. Never use the `service_role` key here.
+4. Under **Authentication → URL Configuration**, add `<your-site>/auth/callback` to the redirect URLs.
+5. For Google and GitHub sign-in, enable each provider in Supabase with your OAuth client ID and secret.
 
-### Live verification
+Without these values the app runs in guest mode.
 
-With the dev server running on port 3001, run `npm run verify:live`. It reads `.env.local` and never prints keys. For each configured service it checks:
+## Pages
 
-- Gemini: streamed English, Urdu-script and Roman Urdu replies, memory across turns, a repeated (regenerate) request, and stopping after the first chunk.
-- Supabase: anonymous reads are blocked on all six tables (this also detects a missing migration). If `VERIFY_EMAIL` and `VERIFY_PASSWORD` are set for a confirmed test account, it also checks login, the signup profile trigger, saving an attempt, owner-only reads, rejection of forged rows, and the password recovery request.
+| Route | What it is |
+| --- | --- |
+| `/` | Public landing page with a live coding challenge |
+| `/mentor` | AI mentor chat; `/mentor?tab=practice` opens the practice lab |
+| `/dashboard` | Personal dashboard |
+| `/progress` | Learning progress per exercise and topic |
+| `/history` | Chat history |
+| `/settings` | Profile, preferences, theme and Pip companion |
+| `/login`, `/signup` | Accounts, or continue as a guest |
 
-Unconfigured services are reported as `SKIP`. Set `VERIFY_BASE_URL` to test another address.
+## Quality checks
 
-Signed-in learners get chat history, attempts, mistakes, solved exercises and settings saved to their account. On first sign-in, exercises solved in guest mode are uploaded.
+```sh
+npm run check                                   # ESLint, route types, TypeScript, unit tests, production build
+npx playwright install --only-shell chromium
+npm run test:e2e                                # browser tests against the production build
+npm run verify:live                             # optional: live Gemini and Supabase checks (reads .env.local, never prints keys)
+```
+
+GitHub Actions runs `npm run check` and the browser tests on every pull request and push to `main`.
 
 ## How it works
 
-| Area | Implementation |
-| --- | --- |
-| App | Next.js 16 App Router, React 19, TypeScript, Tailwind CSS, locally bundled fonts |
-| AI endpoint | `app/api/chat/route.ts` calls the Google Gen AI SDK. The handler validates the profile, role order, message sizes and body size with a byte limit and Zod. |
-| Context | Up to six recent pairs plus the new question, dropping older pairs when necessary to stay within 128 KiB. |
-| Practice | CodeMirror editor and a Web Worker using QuickJS WebAssembly. Each case gets a fresh VM context, a 4 MiB VM memory budget, a 256 KiB stack limit and a 200 ms interruption deadline. A separate five-second timer terminates an unresponsive worker. |
-| Storage | Guests: profile and up to 30 completed chat turns live in session storage for this tab. Local storage holds solved exercise IDs, run results (capped at 500), mistakes (200), chat timestamps and languages (no message text), settings and theme. Accounts: Supabase tables in `supabase/migrations`, owner-only through RLS. Editor drafts reset on a page reload. |
-| Auth | `proxy.ts` refreshes the Supabase session and gates `/dashboard` and `/settings` behind sign-in or the guest cookie. `/auth/callback` exchanges email and OAuth codes. Redirect targets are restricted to same-site paths. |
-| Streaming | With `Accept: text/event-stream`, `/api/chat` sends `data: {"delta"}` events and then `{"done"}` or `{"error"}`. Errors before the first token keep their HTTP status. Older turns that no longer fit are sent as a short summary. |
+- **Safe AI endpoint.** `app/api/chat/route.ts` validates the profile, message order and sizes with Zod and a byte limit, applies a per-process budget, and maps provider errors to safe messages. With `Accept: text/event-stream` it streams `delta` events, then `done` or `error`.
+- **Context management.** Up to six recent question and answer pairs are sent. Older questions are summarized so context is not lost silently.
+- **Sandbox.** Each test case runs in a fresh QuickJS context with a 4 MiB memory budget, a 256 KiB stack and a 200 ms deadline, inside a Web Worker with a backstop timer.
+- **Data.** Guests use browser storage only. Accounts use owner-only Supabase tables. The two are never mixed.
+- **Pip placement.** On every change of focus, caret, scroll or page, Pip measures the controls and lines of text on screen and picks the nearest free spot. If none fits, it docks in the sidebar.
 
-The exercise checks cover synchronous JavaScript functions with primitive return values. The cases are visible and run on the learner’s device. Scores are for personal practice. Other programming languages are supported in chat only.
-
-The built-in chat budget is shared by one server process and allows 30 provider calls per minute. For a public multi-instance deployment, add authentication, shared per-user quotas, spending controls and monitoring. Cross-device accounts and long-term learner memory are outside this release.
-
-## Verify the app
-
-```sh
-npm run check
-npx playwright install --only-shell chromium
-npm run test:e2e
-```
-
-`npm run check` runs ESLint, Next.js route type generation, TypeScript, Node tests and a production build. The Playwright suite starts that build on port 3217. It uses a real browser worker, mocks successful AI replies, and checks the unconfigured server response without using a paid key. Use `CHROMIUM_PATH` if an existing headless Chromium executable is available. The GitHub Actions workflow runs these checks on pull requests and pushes to `main`.
-
-## Import the optional Git bundle
-
-Use the bundle only if you already have a Git clone with upstream commit `5a9b66b`. The ZIP is sufficient for trying the app. Open PowerShell inside the existing clone with a clean working tree. The following commands assume the bundle is in Downloads.
-
-```powershell
-git fetch origin main
-git bundle verify "$HOME\Downloads\AI-Coding-Mentor-v0.2.0.bundle"
-git fetch "$HOME\Downloads\AI-Coding-Mentor-v0.2.0.bundle" refs/heads/feature/mentor-foundation
-git switch -c feature/mentor-foundation FETCH_HEAD
-```
-
-These commands create a local branch. Review it before publishing any changes.
+The built-in chat budget is per server process. For a large public deployment, add per-user quotas, spending limits and monitoring.
 
 ## License
 
