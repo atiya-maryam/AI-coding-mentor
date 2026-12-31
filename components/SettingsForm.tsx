@@ -7,6 +7,8 @@ import { useRouter } from "next/navigation";
 import { ChevronDown, LogIn, LogOut, Monitor, Moon, Save, Sun, Trash2 } from "lucide-react";
 import { KEYS, settingsSchema, type Settings, type Theme } from "@/lib/learning";
 import { applyTheme, storedTheme } from "@/lib/theme";
+import { loadProfile } from "@/lib/profile";
+import { cleanName } from "@/lib/names";
 import { setGuestCookie, signOut, useLearner } from "@/lib/use-learning";
 import { supabaseConfig } from "@/lib/supabase/config";
 
@@ -65,8 +67,10 @@ export default function SettingsForm() {
     }
     setBusy(true);
     try {
-      await learner.store.saveSettings(parsed.data);
+      await learner.store.saveSettings({ ...parsed.data, displayName: cleanName(parsed.data.displayName) });
       applyTheme(parsed.data.theme);
+      // The sidebar, dashboard and onboarding read the name from the shared profile.
+      await loadProfile(true);
       setStatus({ ok: true, text: "Settings saved." });
     } catch {
       setStatus({ ok: false, text: "Could not save your settings. Please try again." });
