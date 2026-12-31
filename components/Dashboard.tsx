@@ -25,6 +25,8 @@ import { summarize, type HeatCell } from "@/lib/stats";
 import { useLearner } from "@/lib/use-learning";
 import { applyTheme, storedTheme } from "@/lib/theme";
 import { supabaseConfig } from "@/lib/supabase/config";
+import { useProfile } from "@/lib/profile";
+import NamePrompt from "./NamePrompt";
 
 const Mascot = dynamic(() => import("./Mascot"), { ssr: false, loading: () => <div style={{ width: 96 }} /> });
 
@@ -153,6 +155,7 @@ function Skeleton() {
 
 export default function Dashboard() {
   const learner = useLearner();
+  const { name, ready: profileReady } = useProfile();
   const [data, setData] = useState<Snapshot | null>(null);
   const [error, setError] = useState("");
   const [now] = useState(() => new Date());
@@ -185,7 +188,6 @@ export default function Dashboard() {
     );
   if (!learner || !data || !stats) return <Skeleton />;
 
-  const name = data.settings.displayName || (learner.email ? learner.email.split("@")[0] : "");
   const guest = learner.store.kind === "guest";
   const weekTotal = stats.week.reduce((sum, d) => sum + d.attempts + d.chats, 0);
   const peak = Math.max(1, ...stats.week.map((d) => d.attempts + d.chats));
@@ -208,14 +210,14 @@ export default function Dashboard() {
           <div>
             <p className="eyebrow">Dashboard</p>
             <h1>
-              {greeting(now)}
-              {name ? `, ${name}` : ""}
+              {name ? `${stats.hasActivity ? "Welcome back" : "Welcome"}, ${name}!` : greeting(now)}
             </h1>
             <p className="muted">
               {stats.hasActivity
                 ? `You have solved ${stats.solvedCount} of ${exercises.length} practice exercises.`
                 : "Pick a challenge or ask the mentor a question. Your progress will appear here."}
             </p>
+            {profileReady && !name && <NamePrompt />}
           </div>
         </div>
         {guest && (

@@ -2,18 +2,10 @@
 
 import { useState } from "react";
 import dynamic from "next/dynamic";
-import Link from "next/link";
-import {
-  ArrowRight,
-  BookOpen,
-  BriefcaseBusiness,
-  Bug,
-  ChevronDown,
-  LayoutDashboard,
-  Layers3,
-  Sparkles,
-} from "lucide-react";
+import { ArrowRight, BookOpen, BriefcaseBusiness, Bug, ChevronDown, Layers3, Sparkles } from "lucide-react";
 import { type LearnerProfile, profileSchema } from "@/lib/types";
+import { saveDisplayName, useProfile } from "@/lib/profile";
+import { cleanName } from "@/lib/names";
 
 const Mascot = dynamic(() => import("./Mascot"), { ssr: false, loading: () => <div style={{ width: 230, height: 230 }} /> });
 
@@ -56,10 +48,13 @@ function SetupForm({ initialProfile, defaults, onStart, openLab, onCancel }: Pro
   const [goal, setGoal] = useState(start?.goal || "concept");
   const [touched, setTouched] = useState({ level: Boolean(start), goal: Boolean(start) });
   const [error, setError] = useState("");
+  const { name: savedName, ready: nameReady } = useProfile();
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
+    const entered = cleanName(String(data.get("learnerName") ?? ""));
+    if (entered) void saveDisplayName(entered).catch(() => {});
     const result = profileSchema.safeParse({
       language: language === "Other" ? data.get("custom") : language,
       goal,
@@ -91,7 +86,8 @@ function SetupForm({ initialProfile, defaults, onStart, openLab, onCancel }: Pro
           <span className="grad">your session.</span>
         </h1>
         <p className="hero-lead rise rise-2">
-          Tell Pip what you are learning and how you like explanations. You can change this at any time.
+          {savedName ? `Welcome back, ${savedName}! ` : ""}Tell Pip what you are learning and how you like
+          explanations. You can change this at any time.
         </p>
         <div className="pip-intro rise rise-3">
           <Mascot size={230} greet />
@@ -104,9 +100,6 @@ function SetupForm({ initialProfile, defaults, onStart, openLab, onCancel }: Pro
           <button type="button" className="quiet" onClick={openLab}>
             Warm up in the lab <ArrowRight size={15} />
           </button>
-          <Link className="ghost" href="/dashboard">
-            <LayoutDashboard size={15} /> Dashboard
-          </Link>
         </div>
       </section>
 
@@ -130,6 +123,12 @@ function SetupForm({ initialProfile, defaults, onStart, openLab, onCancel }: Pro
           )}
         </div>
 
+        {nameReady && !savedName && (
+          <label className="rise">
+            Your name <span className="muted">(so Pip can greet you)</span>
+            <input name="learnerName" maxLength={60} autoComplete="given-name" placeholder="Your first name" />
+          </label>
+        )}
         <fieldset>
           <legend>Pick a language</legend>
           <div className="lang-cards">
