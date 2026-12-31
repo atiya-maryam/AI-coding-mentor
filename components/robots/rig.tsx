@@ -56,6 +56,16 @@ export function useGlobalCursor() {
   }, []);
 }
 
+// A point of interest (the typing caret, the output panel). Wins over the cursor while newer.
+const gaze = { x: 0, y: 0, at: -1e9 };
+
+/** Ask every robot to look at a screen point (client coordinates). */
+export function lookAt(x: number, y: number) {
+  gaze.x = x;
+  gaze.y = y;
+  gaze.at = performance.now();
+}
+
 const clamp = (v: number, a = -1, b = 1) => Math.min(b, Math.max(a, v));
 export const damp = THREE.MathUtils.damp;
 
@@ -73,18 +83,20 @@ export function useRig(seed = 0, track = true) {
     const r = state.gl.domElement.getBoundingClientRect();
     let tx = 0;
     let ty = 0;
-    const idle = !track || !cursor.seen || performance.now() - cursor.moved > 3500;
+    const wall = performance.now();
+    const focus = gaze.at > cursor.moved && wall - gaze.at < 4000 ? gaze : cursor.seen ? cursor : null;
+    const idle = !track || !focus || wall - Math.max(cursor.moved, gaze.at) > 3500;
     if (idle) {
-      // Gentle wandering gaze when the cursor is still.
-      tx = Math.sin(t * 0.35) * 0.35;
-      ty = Math.sin(t * 0.23 + 1) * 0.15;
+      // Looks around when nothing is happening.
+      tx = Math.sin(t * 0.7) * 0.45 + Math.sin(t * 1.9) * 0.08;
+      ty = Math.sin(t * 0.5 + 1) * 0.2;
     } else {
-      tx = clamp((cursor.x - (r.left + r.width / 2)) / (window.innerWidth * 0.42));
-      ty = clamp(-(cursor.y - (r.top + r.height * 0.38)) / (window.innerHeight * 0.42));
+      tx = clamp((focus.x - (r.left + r.width / 2)) / (window.innerWidth * 0.32));
+      ty = clamp(-(focus.y - (r.top + r.height * 0.38)) / (window.innerHeight * 0.32));
     }
     const g = s.current;
-    g.gx = damp(g.gx, tx, 4, delta);
-    g.gy = damp(g.gy, ty, 4, delta);
+    g.gx = damp(g.gx, tx, 11, delta);
+    g.gy = damp(g.gy, ty, 11, delta);
 
     // Natural blinking: random 2.4–5.8 s gaps, occasional double blink.
     const now = state.clock.elapsedTime;
