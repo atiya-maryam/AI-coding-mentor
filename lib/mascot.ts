@@ -21,6 +21,10 @@ export function setMood(next: Mood, holdMs = next === "thinking" ? 0 : 2600) {
   if (holdMs > 0) timer = setTimeout(() => setMood("idle", 0), holdMs);
 }
 
+export function currentMood(): Mood {
+  return mood;
+}
+
 export function useMood(): Mood {
   return useSyncExternalStore(
     (listener) => {
